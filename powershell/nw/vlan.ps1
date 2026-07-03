@@ -11,7 +11,7 @@ Get-NetAdapterAdvancedProperty | Where-Object {$_.DisplayName -like "*VLAN*"}
 Write-Step 'Getting Network Adapters'
 
 $adapters = @(Get-NetAdapter | Where-Object {
-    $_.InterfaceDescription -notmatch 'Bluetooth'
+    $_.InterfaceDescription -notmatch 'Bluetooth|Hyper-V|VMware'
 })
 
 if ($adapters.Count -eq 0) {
