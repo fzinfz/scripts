@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #set -euo pipefail
 
-. ../linux/init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../linux/init.sh
 echo_tip "Detecte hysteria2 proxy from Docker container -> /tmp/proxychains4.conf"
 
 # Select a running Docker container

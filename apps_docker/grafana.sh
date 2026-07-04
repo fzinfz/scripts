@@ -1,4 +1,4 @@
-source ../linux/init.sh
+source "$(dirname "${BASH_SOURCE[0]}")"/../linux/init.sh
 
 setup_grafana(){
 

@@ -1,4 +1,4 @@
-. ./_pre.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./_pre.sh
 
 echo_tip https://github.com/haakonnessjoen/MAC-Telnet
 

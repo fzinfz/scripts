@@ -1,4 +1,4 @@
-. ./init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./init.sh
 
 [ ! -d ~/.acme.sh ] && wget -O - https://get.acme.sh | sh
 

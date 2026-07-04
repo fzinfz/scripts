@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Docker Proxy Setup Script
-. ../linux/init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../linux/init.sh
 
 set -euo pipefail
 

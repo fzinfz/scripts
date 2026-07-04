@@ -1,4 +1,4 @@
-. ./_pre.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./_pre.sh
 
 INFLUXDB_PORT=8086 # --net host
 

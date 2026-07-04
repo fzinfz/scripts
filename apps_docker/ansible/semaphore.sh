@@ -1,4 +1,4 @@
-. ../_pre.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../_pre.sh
 
 n1=mysql-5-semaphore
 n2=semaphore 

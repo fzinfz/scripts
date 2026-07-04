@@ -1,4 +1,4 @@
-. ./init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./init.sh
 
 check_bridge(){ 
     for f in $(ls /proc/sys/net/bridge/*); do printf "$f : "; cat $f; done 

@@ -1,5 +1,5 @@
-. ./init.sh
-. ../lib/os.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../lib/os.sh
 
 check_sys(){
     run ldd /bin/ps

@@ -1,4 +1,4 @@
-source ./init.sh
+source "$(dirname "${BASH_SOURCE[0]}")"/./init.sh
 
 [ ! -d /etc/supervisor ] && apt install -y supervisor
 

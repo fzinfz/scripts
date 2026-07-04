@@ -1,4 +1,4 @@
-. ../_pre.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../_pre.sh
 
 echo_tip https://about.polemarch.org/en/latest/quickstart.html#install-from-docker
 

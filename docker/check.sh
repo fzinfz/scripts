@@ -1,5 +1,5 @@
-. ../linux/init.sh
-. ../lib/docker.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../linux/init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../lib/docker.sh
 
 echo_title 'systemctl enable'
 run "service docker status | grep Loaded | grep 'disabled;'"

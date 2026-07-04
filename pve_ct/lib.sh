@@ -2,7 +2,7 @@
 # pve_ct shared library
 # Usage: . /path/to/pve_ct/lib.sh
 
-. ../linux/init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../linux/init.sh
 
 # Default PVE CT template storage and dirs
 STORAGE="${STORAGE:-local}"

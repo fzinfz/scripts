@@ -1,4 +1,4 @@
-. ./init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./init.sh
 
 run "ls /sys/class/net -l | grep pci"
 

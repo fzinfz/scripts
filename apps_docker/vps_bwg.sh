@@ -1,4 +1,4 @@
-. ./_pre.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./_pre.sh
 
 # A Prometheus Exporter for Bandwagon KiwiVM written with Rust
 # https://github.com/icyleaf/bandwagon-exporter

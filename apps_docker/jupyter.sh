@@ -1,4 +1,4 @@
-. ./_pre.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./_pre.sh
 
 df | grep /data_nfs
 [ $? -eq 0 ] && folder_to_map=/data_nfs || folder_to_map=/data

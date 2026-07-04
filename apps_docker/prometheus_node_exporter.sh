@@ -1,4 +1,4 @@
-. ./_pre.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./_pre.sh
 
 ip=$(ip addr | grep -oP "(?<=inet )100[.\d]+")
 

@@ -1,4 +1,4 @@
-. ../linux/init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../linux/init.sh
 
 az_login(){ 
     az login --use-device-code

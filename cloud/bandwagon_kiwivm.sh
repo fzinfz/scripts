@@ -1,6 +1,6 @@
 [ -f /data/conf/init.sh ]  && . /data/conf/init.sh
 
-. ../linux/init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../linux/init.sh
 
 f=/tmp/BANDWAGON.json
 

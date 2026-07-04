@@ -1,4 +1,4 @@
-. ../web/init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../web/init.sh
 
 n=apache
 

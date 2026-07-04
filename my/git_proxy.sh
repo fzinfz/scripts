@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-. ../linux/init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../linux/init.sh
 echo_tip "Loading proxy from /tmp/proxychains4.conf and setting git proxy"
 
 # Show current git proxy config first

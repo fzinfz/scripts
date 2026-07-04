@@ -1,4 +1,4 @@
-. ./_pre.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./_pre.sh
 
 conf_file=/data/conf/frp/c.ini
 [ ! -f $conf_file ] && echo edit file path && exit

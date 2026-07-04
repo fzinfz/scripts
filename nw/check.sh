@@ -1,4 +1,4 @@
-. ./init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./init.sh
 
 check_bbr(){
     run 'sysctl net.core.default_qdisc'

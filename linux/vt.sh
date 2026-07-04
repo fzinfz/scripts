@@ -1,4 +1,4 @@
-. ./init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./init.sh
 
 _virsh_xml_element_multilines(){
     for vm in $(virsh list --all | tail +3 | awk '{print $2}'); do

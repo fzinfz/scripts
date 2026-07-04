@@ -1,6 +1,6 @@
-. ../lib/nw_*.sh
-. ../lib/virt.sh
-. ../nw/check.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../lib/nw_*.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../lib/virt.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../nw/check.sh
 
 if ! cmd ovs-vsctl; then
     cmd apt || exit_err "only support install OVS with: apt"

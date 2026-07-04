@@ -1,4 +1,4 @@
-. ../_pre.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../_pre.sh
 
 conf_name=$HOSTNAME
 conf_file=/data/conf/frp/$conf_name.toml

@@ -1,5 +1,5 @@
-. ./_pre.sh
-. ../lib/github.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./_pre.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../lib/github.sh
 
 CADVISOR_PORT=8082
 n=cadvisor ; docker stop $n 2>/dev/null; docker rm $n 2>/dev/null

@@ -1,4 +1,4 @@
-. ./init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./init.sh
 
 check_lvm(){
     run 'pvs -o+pv_used,vg_uuid,UUID'

@@ -1,4 +1,4 @@
-. ./_pre.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./_pre.sh
 
 MYSQL_PORT=13306
 PMA_HTTP_PORT=18080

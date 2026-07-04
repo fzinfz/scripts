@@ -1,4 +1,4 @@
-. ../linux/init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../linux/init.sh
 
 n=easy-rsa_`ts`
 d=/var/lib/docker/volumes/$n/_data/pki/

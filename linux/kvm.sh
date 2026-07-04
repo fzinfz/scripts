@@ -1,4 +1,4 @@
-. ./init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/./init.sh
 
 run 'egrep --color=auto "vmx|svm|0xc0f" /proc/cpuinfo | head -2'
 

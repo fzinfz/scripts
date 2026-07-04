@@ -1,4 +1,4 @@
-. ./bash-lib
+. "$(dirname "${BASH_SOURCE[0]}")"/./bash-lib
 
 chmod +x bash*
 

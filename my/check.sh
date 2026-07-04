@@ -1,4 +1,4 @@
-. ../linux/init.sh
+. "$(dirname "${BASH_SOURCE[0]}")"/../linux/init.sh
 
 run "ss -lntp | grep -v "127.0.0.1" | grep -v docker-proxy"
 
