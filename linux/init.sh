@@ -27,8 +27,28 @@ echo_hightlight(){    echo_yellow "[$(now)] <!!!> $@"; }
 echo_title(){         echo_yellow "[$(now)] <TITLE> $@"; }
 
 BC=$'\e[95m'; EC=$'\e[0m'; 
+
+# q(prompt, [var_name])
+# Display a question prompt and read user input into a variable.
+# Args:
+#   $1 - Question text to display
+#   $2 - Variable name to store input (default: a)
+# Usage:
+#   q "Enter your name"          # stores input in $a
+#   q "Enter port" port          # stores input in $port
 q(){   read -p "${BC}[$(now)] <Question> $1${EC} " ${2:-a} ; }
+
+# ask(prompt, [var_name])
+# Display a yes/no question prompt and read user input.
+# Args:
+#   $1 - Question text to display
+#   $2 - Variable name to store input (default: a)
+# Usage:
+#   ask "Continue?"               # stores y/n in $a
+#   ask "Overwrite?" ans          # stores y/n in $ans
+#   ask "Proceed?" && [[ $a =~ [Yy] ]] && echo "yes"
 ask(){ read -p "${BC}[$(now)] <Question> $1${EC} (y/n) " ${2:-a} ; }
+
 ask_run(){ ask "$@"; [[ $a =~ [Yy] ]] && run "$@"; }
 pause(){ read -p "${BC}[$(now)] Press <ENTER> to continue${EC} " ; }
 pause_run(){ echo; read -p "${BC}[$(now)] Press <ENTER> to run $1 or <Ctrl+C> to quit${EC} " ; }
@@ -52,9 +72,35 @@ exit_err(){ echo_error "$1"; exit; }
 
 run(){ echo_debug "$@"; eval "$@"; }
 run_title(){ echo_title "$@"; eval "$@"; }
+
+# run1(command)
+# Print the command (without newline), show an arrow, then execute it.
+# Useful for showing compact command + output on the same line.
+# Args:
+#   $@ - Command and arguments to execute
+# Usage:
+#   run1 "ls -la /tmp"            # prints "ls -la /tmp ===> <output>"
+#   run1 "docker ps"              # prints "docker ps ===> <output>"
 run1(){ echo_debug "$@" | tr -d '\n'; echo_yellow ' ===> ' | tr -d '\n';  eval "$@"; }
+
+# runT(command)
+# Print a title line, show the command source via `type`, then execute it.
+# Useful for running functions with visible definition and output.
+# Args:
+#   $@ - Command or function name to execute
+# Usage:
+#   runT my_func                  # shows title, function definition, then runs it
+#   runT "echo hello"             # shows title, command info, then runs it
 runT(){ echo; echo_title "$@"; type "$@"; eval "$@"; }
 
+# read_if_empty(var_name)
+# Prompt for input and export the variable only if it is currently empty/unset.
+# Useful for lazy-loading required environment variables.
+# Args:
+#   $1 - Variable name (not the value)
+# Usage:
+#   read_if_empty DB_HOST         # if $DB_HOST is empty, prompts and exports it
+#   read_if_empty API_KEY         # if $API_KEY is empty, prompts and exports it
 read_if_empty(){ eval "[ -z \"\$$1\" ] && read -p '$1: ' $1 && export $1=\$$1"; }
 
 curl_N_source() { source /dev/stdin <<< "$(curl -sSL $1)"; }
