@@ -29,11 +29,24 @@ function loadSavedCustomRate() {
 
 const baseFeeRate = 0.00001; // 0.001‰ = 0.00001 (十万分之一)
 const annualRates = [1.00, 1.25, 1.50, null]; // null = 自定义
+const dayValues = [1, 2, 3, 4, 5, 6, 7, 14, 28, 91, 182];
 let customRate = loadSavedCustomRate();
 let customRateRaw = customRate.toFixed(3);
 let customRateValid = true;
 
-let selectedDays = 1;
+let selectedDays = dayValues[0];
+
+function renderDaysButtons() {
+    dayValues.forEach((days) => {
+        const btn = document.createElement('button');
+        btn.dataset.value = days;
+        btn.textContent = days;
+        if (days === selectedDays) {
+            btn.classList.add('active');
+        }
+        daysGroup.insertBefore(btn, customDays);
+    });
+}
 
 function formatMoney(value) {
     return value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
@@ -154,4 +167,5 @@ customDays.addEventListener('change', () => {
     }
 });
 
+renderDaysButtons();
 calc();
