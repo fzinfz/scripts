@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Text Tools</title>
     <link rel="shortcut icon" href="#">
     <link href="https://ajax.aspnetcdn.com/ajax/bootstrap/5.2.3/css/bootstrap.min.css" rel="stylesheet"
@@ -29,59 +29,63 @@
 
     <div class="container my-1">
         <div class="my-2">
-            <textarea class="form-control" id="input" ref="input" style="height: 250px" v-model="input"></textarea>
+            <textarea class="form-control" ref="input" style="height: 250px" v-model="input"></textarea>
         </div>
         <div class="my-1">
             <div class="my-2">
                 <div class="form-check">
-                    <input class="form-check-input" type="radio" name="action" value="action1" id="action1"
+                    <input class="form-check-input" type="radio" name="action" value="split" id="actionSplit"
                            v-model="action">
-                    <label class="form-check-label" for="action1">Split by /<input v-model="options.action1.sep">/, columns
-                        <input size="5" v-model="options.action1.limit" @focus="$event.target.select()"></label>
+                    <label class="form-check-label" for="actionSplit">Split by /<input
+                            v-model="config.split.separator">/, columns
+                        <input size="5" v-model="config.split.limit" @focus="$event.target.select()"></label>
                 </div>
                 <div class="d-flex justify-content-between pt-1">
-                    <label>Output separator(Default: Tab): <input v-model="output_sep"></label>
-                    <button id="btn_copy" class="btn btn-info m-1" @click="copy">{{ copy_btn_text }}</button>
+                    <label>Output separator (Default: Tab): <input v-model="outputSeparator"></label>
+                    <button class="btn btn-info m-1" @click="copy">{{ copyButtonText }}</button>
                 </div>
             </div>
             <div class="form-check my-2">
-                <input class="form-check-input" type="radio" name="action" value="action2" id="action2"
+                <input class="form-check-input" type="radio" name="action" value="filter" id="actionFilter"
                        v-model="action">
-                <label class="form-check-label" for="action2">Filter lines if /<input v-model="options.action2.filter">/</label>
+                <label class="form-check-label" for="actionFilter">Filter lines if /<input
+                        v-model="config.filter.pattern">/</label>
             </div>
             <div class="my-2">
                 <div class="form-check">
-                    <input class="form-check-input" type="radio" name="action" value="action3" id="action3"
+                    <input class="form-check-input" type="radio" name="action" value="replace" id="actionReplace"
                            v-model="action">
-                    <label class="form-check-label" for="action3">Replace /<input v-model="options.action3.pattern">
-                        /<input size="6" v-model="options.action3.flags">
+                    <label class="form-check-label" for="actionReplace">Replace /<input
+                            v-model="config.replace.pattern">
+                        /<input size="6" v-model="config.replace.flags">
                         (<a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions#advanced_searching_with_flags"
                             target="_blank">ReFlags</a>)
-                        to <input v-model="options.action3.target"></label>
+                        to <input v-model="config.replace.replacement"></label>
                 </div>
             </div>
             <div class="form-check my-2">
-                <input class="form-check-input" type="radio" name="action" value="action4" id="action4"
+                <input class="form-check-input" type="radio" name="action" value="sumNumbers" id="actionSumNumbers"
                        v-model="action">
-                <label class="form-check-label" for="action4">Sum all numbers (support thousand separators)</label>
+                <label class="form-check-label" for="actionSumNumbers">Sum all numbers (support thousand
+                    separators)</label>
             </div>
             <div class="form-check my-2">
-                <input class="form-check-input" type="radio" name="action" value="action5" id="action5"
+                <input class="form-check-input" type="radio" name="action" value="docker" id="actionDocker"
                        v-model="action">
-                <label class="form-check-label" for="action5">Reformat Docker command</label>
+                <label class="form-check-label" for="actionDocker">Reformat Docker command</label>
             </div>
             <div class="form-check my-2">
-                <input class="form-check-input" type="radio" name="action" value="action6" id="action6"
+                <input class="form-check-input" type="radio" name="action" value="qrcode" id="actionQrCode"
                        v-model="action">
-                <label class="form-check-label" for="action6">Generate QR Code</label>
+                <label class="form-check-label" for="actionQrCode">Generate QR Code</label>
             </div>
         </div>
     </div>
     <div class="my-2">
-        <div v-if="action === 'action6'" class="d-flex justify-content-center">
-            <div id="qrcode" ref="qrcode"></div>
+        <div v-if="action === 'qrcode'" class="d-flex justify-content-center">
+            <div ref="qrcode"></div>
         </div>
-        <textarea v-else class="form-control" id="output" ref="output" style="height: 500px">{{ output }}</textarea>
+        <textarea v-else class="form-control" ref="output" style="height: 500px">{{ output }}</textarea>
     </div>
 </div>
 <script>
@@ -91,15 +95,13 @@
         data() {
             return {
                 input: "Input text here, then select an action, and modify RegEx below",
-                action: "action5",
-                output_sep: "\\t",
-                copy_btn_text: "Copy Output",
-                options: {
-                    action1: { sep: ",", limit: -1 },
-                    action2: { filter: "^\\d" },
-                    action3: { pattern: "[、，,]", flags: "g", target: "" },
-                    action4: { },
-                    action5: { }
+                action: "docker",
+                outputSeparator: "\\t",
+                copyButtonText: "Copy Output",
+                config: {
+                    split: {separator: ",", limit: -1},
+                    filter: {pattern: "^\\d"},
+                    replace: {pattern: "[、，,]", flags: "g", replacement: ""}
                 },
                 output: ""
             };
@@ -110,8 +112,8 @@
         watch: {
             input: "process",
             action: "process",
-            output_sep: "process",
-            options: {
+            outputSeparator: "process",
+            config: {
                 handler() { this.process(); },
                 deep: true
             }
@@ -120,68 +122,70 @@
             process() {
                 const lines = this.input.split("\n");
 
-                if (this.action === "action4") {
-                    this.output = this.sumNumbersAllLines(lines);
-                    return;
+                switch (this.action) {
+                    case "sumNumbers":
+                        this.output = this.sumNumbersFromLines(lines);
+                        break;
+                    case "docker":
+                        this.output = lines
+                            .map(line => this.reformatDockerCommand(line.trim()))
+                            .join("\n");
+                        break;
+                    case "qrcode":
+                        this.$nextTick(() => this.generateQRCode());
+                        break;
+                    default:
+                        this.output = lines
+                            .map(line => this.transformLine(line))
+                            .filter(Boolean)
+                            .join("\n");
                 }
-
-                if (this.action === "action5") {
-                    this.output = lines.map(line => this.reformatDockerCmd(line.trim())).join("\n");
-                    return;
-                }
-
-                if (this.action === "action6") {
-                    this.$nextTick(() => this.generateQRCode());
-                    return;
-                }
-
-                const result = lines
-                    .map(line => this.transformLine(line))
-                    .filter(Boolean)
-                    .join("\n");
-                this.output = result;
             },
 
             transformLine(line) {
-                const sep = this.output_sep.replace(/\\t/g, "\t");
+                const separator = this.outputSeparator.replace(/\\t/g, "\t");
 
                 switch (this.action) {
-                    case "action1":
-                        return line.split(new RegExp(this.options.action1.sep), this.options.action1.limit).join(sep);
+                    case "split":
+                        return line.split(
+                            new RegExp(this.config.split.separator),
+                            this.config.split.limit
+                        ).join(separator);
 
-                    case "action2":
-                        return new RegExp(this.options.action2.filter).test(line) ? line : null;
+                    case "filter":
+                        return new RegExp(this.config.filter.pattern).test(line) ? line : null;
 
-                    case "action3":
-                        return line.replace(new RegExp(this.options.action3.pattern, this.options.action3.flags), this.options.action3.target);
+                    case "replace":
+                        return line.replace(
+                            new RegExp(this.config.replace.pattern, this.config.replace.flags),
+                            this.config.replace.replacement
+                        );
 
                     default:
                         return null;
                 }
             },
 
-            sumNumbersAllLines(lines) {
-                const regex = /-?[\d,]+(?:\.\d+)?/g;
-                const allMatches = [];
+            sumNumbersFromLines(lines) {
+                const numberRegex = /-?[\d,]+(?:\.\d+)?/g;
+                const numbers = [];
 
                 lines.forEach(line => {
                     let match;
-                    while ((match = regex.exec(line)) !== null) {
-                        allMatches.push(match[0]);
+                    while ((match = numberRegex.exec(line)) !== null) {
+                        numbers.push(match[0]);
                     }
                 });
 
-                if (allMatches.length === 0) return "";
+                if (numbers.length === 0) return "";
 
-                const cleanMatches = allMatches.map(m => m.replace(/,/g, ""));
-
-                const total = allMatches.reduce((sum, numStr) => {
-                    const cleanNum = parseFloat(numStr.replace(/,/g, ""));
-                    return sum + (isNaN(cleanNum) ? 0 : cleanNum);
+                const total = numbers.reduce((sum, numberString) => {
+                    const cleanNumber = parseFloat(numberString.replace(/,/g, ""));
+                    return sum + (isNaN(cleanNumber) ? 0 : cleanNumber);
                 }, 0);
 
                 const formattedTotal = Number.isInteger(total) ? total.toString() : total.toFixed(2);
-                const resultLines = [`${cleanMatches.join(" + ")}`, `= ${formattedTotal}`];
+                const resultLines = [`${numbers.join(" + ")}`, `= ${formattedTotal}`];
 
                 if (!Number.isInteger(total)) {
                     resultLines.push(`≈ ${Math.floor(total)}`);
@@ -190,56 +194,57 @@
                 return resultLines.join("\n");
             },
 
-            reformatDockerCmd(cmd) {
-                if (!cmd || !cmd.startsWith("docker ")) return cmd;
+            reformatDockerCommand(command) {
+                if (!command || !command.startsWith("docker ")) return command;
 
                 const tokens = [];
-                const regex = /[^\s"']+|"([^"]*)"|'([^']*)'/g;
+                const tokenRegex = /[^\s"']+|"([^"]*)"|'([^']*)'/g;
                 let match;
-                while ((match = regex.exec(cmd)) !== null) {
+                while ((match = tokenRegex.exec(command)) !== null) {
                     tokens.push(match[1] !== undefined ? match[1] : match[2] !== undefined ? match[2] : match[0]);
                 }
 
-                if (tokens.length <= 2) return cmd;
+                if (tokens.length <= 2) return command;
 
-                const prefix = tokens.slice(0, 2).join(" ");
+                const commandPrefix = tokens.slice(0, 2).join(" ");
                 const args = tokens.slice(2);
 
-                const flagArgs = []; // 无 value 参数
-                const paramArgs = []; // 参数+value 对
-                const remaining = []; // 最后剩余的非参数值（如镜像名）
+                const flags = [];
+                const params = [];
+                const operands = [];
 
-                let i = 0;
-                while (i < args.length) {
-                    if (args[i].startsWith("-")) {
-                        if (i + 1 < args.length && !args[i + 1].startsWith("-")) {
-                            paramArgs.push(`${args[i]} ${args[i + 1]}`);
-                            i += 2;
+                let index = 0;
+                while (index < args.length) {
+                    const current = args[index];
+                    if (current.startsWith("-")) {
+                        if (index + 1 < args.length && !args[index + 1].startsWith("-")) {
+                            params.push(`${current} ${args[index + 1]}`);
+                            index += 2;
                         } else {
-                            flagArgs.push(args[i]);
-                            i += 1;
+                            flags.push(current);
+                            index += 1;
                         }
                     } else {
-                        remaining.push(args[i]);
-                        i += 1;
+                        operands.push(current);
+                        index += 1;
                     }
                 }
 
                 const lines = [];
-                const hasFollowing = paramArgs.length > 0 || remaining.length > 0;
-                if (flagArgs.length > 0) {
-                    lines.push(`${prefix} ${flagArgs.join(" ")}${hasFollowing ? " \\" : ""}`);
+                const hasMoreLines = params.length > 0 || operands.length > 0;
+                if (flags.length > 0) {
+                    lines.push(`${commandPrefix} ${flags.join(" ")}${hasMoreLines ? " \\" : ""}`);
                 } else {
-                    lines.push(`${prefix}${hasFollowing ? " \\" : ""}`);
+                    lines.push(`${commandPrefix}${hasMoreLines ? " \\" : ""}`);
                 }
 
-                paramArgs.forEach((arg, idx) => {
-                    const isLast = idx === paramArgs.length - 1 && remaining.length === 0;
-                    lines.push(isLast ? arg : `${arg} \\`);
+                params.forEach((param, paramIndex) => {
+                    const isLast = paramIndex === params.length - 1 && operands.length === 0;
+                    lines.push(isLast ? param : `${param} \\`);
                 });
 
-                if (remaining.length > 0) {
-                    lines.push(remaining.join(" "));
+                if (operands.length > 0) {
+                    lines.push(operands.join(" "));
                 }
 
                 return lines.join("\n");
@@ -266,8 +271,10 @@
                 const text = this.$refs.output.value;
                 navigator.clipboard.writeText(text).then(
                     () => {
-                        this.copy_btn_text = `${text.length} chars copied`;
-                        setTimeout(() => { this.copy_btn_text = "Copy Output"; }, 2000);
+                        this.copyButtonText = `${text.length} chars copied`;
+                        setTimeout(() => {
+                            this.copyButtonText = "Copy Output";
+                        }, 2000);
                     },
                     () => {
                         console.log(`${new Date().toLocaleString()} : clipboard write failed`);
