@@ -2,6 +2,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
+require('./cache/generate-files-json.js');
+
 const port = 3000;
 const host = '0.0.0.0';
 const root = __dirname;

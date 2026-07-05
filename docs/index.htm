@@ -28,6 +28,18 @@
         const REPO_API = 'https://api.github.com/repositories/96431949';
         const DOCS_PREFIX = 'docs/';
 
+        async function fetchLocalFiles() {
+            try {
+                const response = await fetch('./cache/files.json');
+                if (!response.ok) return null;
+                const data = await response.json();
+                if (data && data.type === 'tree' && data.children) return data;
+                return null;
+            } catch (e) {
+                return null;
+            }
+        }
+
         async function fetchIgnorePatterns() {
             try {
                 const response = await fetch('./ignore.txt');
@@ -53,7 +65,7 @@
             return patterns.some(p => globMatch(p, name) || globMatch(p, relativePath));
         }
 
-        try {
+        async function fetchGitHubTree() {
             const [ignorePatterns, repoInfo] = await Promise.all([
                 fetchIgnorePatterns(),
                 fetch(REPO_API).then(r => r.json())
@@ -93,42 +105,51 @@
                 }
             }
 
-            function prune(node) {
-                let hasHtml = false;
-                for (const key of Object.keys(node.children)) {
-                    const child = node.children[key];
-                    if (child.type === 'blob') {
+            return root;
+        }
+
+        function prune(node) {
+            let hasHtml = false;
+            for (const key of Object.keys(node.children)) {
+                const child = node.children[key];
+                if (child.type === 'blob') {
+                    hasHtml = true;
+                } else {
+                    if (prune(child)) {
                         hasHtml = true;
                     } else {
-                        if (prune(child)) {
-                            hasHtml = true;
-                        } else {
-                            delete node.children[key];
-                        }
+                        delete node.children[key];
                     }
                 }
-                return hasHtml;
+            }
+            return hasHtml;
+        }
+
+        function render(node, level = 0) {
+            const sorted = Object.values(node.children).sort((a, b) => {
+                if (a.type !== b.type) return a.type === 'tree' ? -1 : 1;
+                return a.name.localeCompare(b.name);
+            });
+
+            return sorted.map(child => {
+                const indent = level * 20;
+                if (child.type === 'blob') {
+                    return `<div style="padding-left:${indent}px" class="tree-item">📄 <a href="./${child.path}" target="_blank">${child.name}</a></div>`;
+                }
+                return `
+                    <details open style="padding-left:${indent}px" class="tree-item">
+                        <summary class="user-select-none">📁 ${child.name}</summary>
+                        ${render(child, level + 1)}
+                    </details>`;
+            }).join('');
+        }
+
+        try {
+            let root = await fetchLocalFiles();
+            if (!root) {
+                root = await fetchGitHubTree();
             }
             prune(root);
-
-            function render(node, level = 0) {
-                const sorted = Object.values(node.children).sort((a, b) => {
-                    if (a.type !== b.type) return a.type === 'tree' ? -1 : 1;
-                    return a.name.localeCompare(b.name);
-                });
-
-                return sorted.map(child => {
-                    const indent = level * 20;
-                    if (child.type === 'blob') {
-                        return `<div style="padding-left:${indent}px" class="tree-item">📄 <a href="./${child.path}" target="_blank">${child.name}</a></div>`;
-                    }
-                    return `
-                        <details open style="padding-left:${indent}px" class="tree-item">
-                            <summary class="user-select-none">📁 ${child.name}</summary>
-                            ${render(child, level + 1)}
-                        </details>`;
-                }).join('');
-            }
 
             const content = Object.keys(root.children).length
                 ? render(root)

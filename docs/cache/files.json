@@ -1,0 +1,100 @@
+{
+  "name": "docs",
+  "type": "tree",
+  "children": {
+    "bs3.html": {
+      "name": "bs3.html",
+      "type": "blob",
+      "path": "bs3.html"
+    },
+    "bs4.html": {
+      "name": "bs4.html",
+      "type": "blob",
+      "path": "bs4.html"
+    },
+    "docker.html": {
+      "name": "docker.html",
+      "type": "blob",
+      "path": "docker.html"
+    },
+    "finance": {
+      "name": "finance",
+      "type": "tree",
+      "children": {
+        "interest_calc.html": {
+          "name": "interest_calc.html",
+          "type": "blob",
+          "path": "finance/interest_calc.html"
+        }
+      }
+    },
+    "index.htm": {
+      "name": "index.htm",
+      "type": "blob",
+      "path": "index.htm"
+    },
+    "md.html": {
+      "name": "md.html",
+      "type": "blob",
+      "path": "md.html"
+    },
+    "txt.html": {
+      "name": "txt.html",
+      "type": "blob",
+      "path": "txt.html"
+    },
+    "vue": {
+      "name": "vue",
+      "type": "tree",
+      "children": {
+        "index.html": {
+          "name": "index.html",
+          "type": "blob",
+          "path": "vue/index.html"
+        },
+        "v3_text2links": {
+          "name": "v3_text2links",
+          "type": "tree",
+          "children": {
+            "index.html": {
+              "name": "index.html",
+              "type": "blob",
+              "path": "vue/v3_text2links/index.html"
+            }
+          }
+        },
+        "vue_bs_watch.html": {
+          "name": "vue_bs_watch.html",
+          "type": "blob",
+          "path": "vue/vue_bs_watch.html"
+        },
+        "vue_grid_table.html": {
+          "name": "vue_grid_table.html",
+          "type": "blob",
+          "path": "vue/vue_grid_table.html"
+        },
+        "vue_watch_href.html": {
+          "name": "vue_watch_href.html",
+          "type": "blob",
+          "path": "vue/vue_watch_href.html"
+        },
+        "vue_watch_textbox.html": {
+          "name": "vue_watch_textbox.html",
+          "type": "blob",
+          "path": "vue/vue_watch_textbox.html"
+        }
+      }
+    },
+    "vue3": {
+      "name": "vue3",
+      "type": "tree",
+      "children": {
+        "text_tools.html": {
+          "name": "text_tools.html",
+          "type": "blob",
+          "path": "vue3/text_tools.html"
+        }
+      }
+    }
+  }
+}
