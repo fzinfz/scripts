@@ -4,190 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>通用逆回购利息计算器</title>
-    <style>
-        :root {
-            --bg: #0f172a;
-            --card: #1e293b;
-            --text: #e2e8f0;
-            --muted: #94a3b8;
-            --accent: #38bdf8;
-            --accent2: #34d399;
-            --danger: #f87171;
-            --border: #334155;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.6;
-            padding: 1.5rem;
-        }
-
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-        }
-
-        h1 {
-            text-align: center;
-            margin-bottom: 1.5rem;
-            font-size: 1.75rem;
-        }
-
-        .card {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 1.25rem;
-            margin-bottom: 1rem;
-        }
-
-        .form-row {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 0.75rem 1rem;
-            margin-bottom: 1rem;
-        }
-
-        .form-row:last-child {
-            margin-bottom: 0;
-        }
-
-        label {
-            min-width: 120px;
-            font-weight: 500;
-            color: var(--muted);
-        }
-
-        input[type="range"] {
-            flex: 1 1 200px;
-            accent-color: var(--accent);
-        }
-
-        input[type="number"],
-        input[type="text"] {
-            background: var(--bg);
-            color: var(--text);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 0.4rem 0.6rem;
-            font-size: 1rem;
-            min-width: 80px;
-        }
-
-        input[type="number"]:focus,
-        input[type="text"]:focus {
-            outline: none;
-            border-color: var(--accent);
-        }
-
-        .value-display {
-            min-width: 80px;
-            text-align: right;
-            font-weight: 600;
-            color: var(--accent);
-        }
-
-        .select-group {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            flex: 1 1 240px;
-        }
-
-        .select-group button {
-            background: var(--bg);
-            color: var(--text);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 0.35rem 0.75rem;
-            cursor: pointer;
-            transition: 0.15s;
-        }
-
-        .select-group button:hover {
-            border-color: var(--accent);
-        }
-
-        .select-group button.active {
-            background: var(--accent);
-            color: #0f172a;
-            border-color: var(--accent);
-            font-weight: 600;
-        }
-
-        .custom-input {
-            width: 70px;
-        }
-
-        .results-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 1rem;
-        }
-
-        .result-card {
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 1rem;
-        }
-
-        .result-card h3 {
-            margin: 0 0 0.5rem;
-            font-size: 1.1rem;
-            color: var(--accent2);
-        }
-
-        .result-item {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 0.35rem;
-            font-size: 0.95rem;
-        }
-
-        .result-item .num {
-            font-weight: 600;
-            color: var(--text);
-        }
-
-        .formula {
-            color: var(--muted);
-            font-size: 0.85rem;
-            margin-top: 0.75rem;
-            padding-top: 0.75rem;
-            border-top: 1px solid var(--border);
-            word-break: break-all;
-        }
-
-        .note {
-            color: var(--muted);
-            font-size: 0.85rem;
-            margin-top: 1rem;
-        }
-
-        @media (max-width: 480px) {
-            .form-row {
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            label {
-                min-width: auto;
-            }
-
-            .value-display {
-                text-align: left;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="interest_calc.css">
 </head>
 <body>
     <div class="container">
@@ -196,7 +13,7 @@
         <div class="card">
             <div class="form-row">
                 <label for="amount">成交金额</label>
-                <input type="range" id="amount" min="1" max="10" step="1" value="1">
+                <input type="range" id="amount" min="1" max="10" step="1" value="5">
                 <span class="value-display"><span id="amountVal">1</span> 万</span>
             </div>
 
@@ -217,7 +34,7 @@
                     <button data-value="7">7</button>
                     <button data-value="14">14</button>
                     <button data-value="28">28</button>
-                    <input type="number" id="customDays" class="custom-input" placeholder="自填" min="1">
+                    <input type="text" id="customDays" class="custom-input" placeholder="自填" min="1">
                 </div>
             </div>
         </div>
@@ -226,122 +43,14 @@
             <div class="results-grid" id="results">
             </div>
             <div class="note">
-                计算公式：利息 = 成交金额 × 年化利率 × 计息天数 / 365；每日利息 = 利息 / 计息天数；手续费 = 成交金额 × 0.001‰ × 折扣。
+                <span>计算公式：</span>
+                <span>利息 = 成交金额 × 年化利率 × 计息天数 / 365</span>
+                <span>每日利息 = 利息 / 计息天数</span>
+                <span>手续费 = 成交金额 × 0.001‰ × 折扣</span>
             </div>
         </div>
     </div>
 
-    <script>
-        const amountInput = document.getElementById('amount');
-        const amountVal = document.getElementById('amountVal');
-        const feeRateInput = document.getElementById('feeRate');
-        const feeRateVal = document.getElementById('feeRateVal');
-        const daysGroup = document.getElementById('daysGroup');
-        const customDays = document.getElementById('customDays');
-        const results = document.getElementById('results');
-
-        const baseFeeRate = 0.00001; // 0.001‰ = 0.00001 (十万分之一)
-        const annualRates = [1.00, 1.10, 1.20, 1.30, 1.40, null]; // null = 自定义
-        let customRate = 1.50;
-
-        let selectedDays = 1;
-
-        function formatMoney(value) {
-            return value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-        }
-
-        function calc() {
-            const amountWan = Number(amountInput.value); // 万
-            const amount = amountWan * 10000; // 元
-            const feeDiscount = Number(feeRateInput.value) / 100;
-            const feeRate = baseFeeRate * feeDiscount;
-            const days = selectedDays;
-
-            const html = annualRates.map((rate, index) => {
-                let rateLabel, rateValue;
-                if (rate === null) {
-                    rateLabel = `自填 <input type="number" class="custom-input" id="customRate" value="${customRate}" step="0.01" min="0">%`;
-                    rateValue = customRate;
-                } else {
-                    rateLabel = `${rate.toFixed(2)}%`;
-                    rateValue = rate;
-                }
-
-                const interest = amount * (rateValue / 100) * days / 365;
-                const dailyInterest = interest / days;
-                const fee = amount * feeRate;
-
-                return `
-                    <div class="result-card">
-                        <h3>年化 ${rateLabel}</h3>
-                        <div class="result-item"><span>年化利率</span><span class="num">${rateValue.toFixed(2)}%</span></div>
-                        <div class="result-item"><span>利息</span><span class="num">${formatMoney(interest)} 元</span></div>
-                        <div class="result-item"><span>每日利息</span><span class="num">${formatMoney(dailyInterest)} 元</span></div>
-                        <div class="result-item"><span>手续费</span><span class="num">${formatMoney(fee)} 元</span></div>
-                        <div class="formula">
-                            利息=${amountWan}万×${rateValue.toFixed(2)}%×${days}/365=${formatMoney(interest)}元<br>
-                            手续费=${amountWan}万×0.001‰×${Number(feeRateInput.value)}%=${formatMoney(fee)}元
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            results.innerHTML = html;
-
-            // 绑定自定义利率输入事件
-            const customRateInput = document.getElementById('customRate');
-            if (customRateInput) {
-                customRateInput.addEventListener('input', (e) => {
-                    customRate = Number(e.target.value) || 0;
-                    calc();
-                });
-                customRateInput.addEventListener('change', (e) => {
-                    customRate = Number(e.target.value) || 0;
-                    calc();
-                });
-            }
-        }
-
-        amountInput.addEventListener('input', () => {
-            amountVal.textContent = amountInput.value;
-            calc();
-        });
-
-        feeRateInput.addEventListener('input', () => {
-            feeRateVal.textContent = feeRateInput.value;
-            calc();
-        });
-
-        daysGroup.addEventListener('click', (e) => {
-            if (e.target.tagName === 'BUTTON') {
-                selectedDays = Number(e.target.dataset.value);
-                customDays.value = '';
-                daysGroup.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
-                e.target.classList.add('active');
-                calc();
-            }
-        });
-
-        customDays.addEventListener('input', () => {
-            const val = Number(customDays.value);
-            if (val > 0) {
-                selectedDays = val;
-                daysGroup.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
-                calc();
-            }
-        });
-
-        customDays.addEventListener('change', () => {
-            const val = Number(customDays.value);
-            if (val > 0) {
-                selectedDays = val;
-                daysGroup.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
-                calc();
-            }
-        });
-
-        // 初始化
-        calc();
-    </script>
+    <script src="interest_calc.js"></script>
 </body>
 </html>
