@@ -2,9 +2,11 @@ const amountInput = document.getElementById('amount');
 const amountVal = document.getElementById('amountVal');
 const feeRateInput = document.getElementById('feeRate');
 const feeRateVal = document.getElementById('feeRateVal');
+const yearDaysGroup = document.getElementById('yearDaysGroup');
 const daysGroup = document.getElementById('daysGroup');
 const customDays = document.getElementById('customDays');
 const results = document.getElementById('results');
+const formulaNote = document.getElementById('formulaNote');
 
 function getCookie(name) {
     const match = document.cookie.match(new RegExp('(?:^|; )' + encodeURIComponent(name) + '=([^;]*)'));
@@ -52,6 +54,14 @@ function formatMoney(value) {
     return value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 }
 
+function getFeeDays(days) {
+    if (days === 7) return 5;
+    if (days === 14) return 10;
+    if (days === 28) return 20;
+    if (days === 91 || days === 182) return 30;
+    return days;
+}
+
 function validateCustomRate(value) {
     const raw = String(value).trim();
     customRateRaw = raw;
@@ -70,12 +80,19 @@ function validateCustomRate(value) {
     return true;
 }
 
+function getYearDays() {
+    const active = yearDaysGroup.querySelector('button.active');
+    return active ? Number(active.dataset.value) : 365;
+}
+
 function calc() {
     const amountWan = Number(amountInput.value); // 万
     const amount = amountWan * 10000; // 元
     const feeDiscount = Number(feeRateInput.value) / 100;
     const feeRate = baseFeeRate * feeDiscount;
     const days = selectedDays;
+    const yearDays = getYearDays();
+    const feeDays = getFeeDays(days);
 
     const html = annualRates.map((rate) => {
         let rateLabel, rateValue;
@@ -98,10 +115,12 @@ function calc() {
             `;
         }
 
-        const interest = amount * (rateValue / 100) * days / 365;
-        const interestPerWan = 10000 * (rateValue / 100) * days / 365;
+        const interest = amount * (rateValue / 100) * days / yearDays;
+        const interestPerWan = 10000 * (rateValue / 100) * days / yearDays;
         const dailyInterest = interest / days;
-        const fee = amount * feeRate;
+        const fee = amount * feeRate * feeDays;
+        const final = interest - fee;
+        const final_rate = final / interest
 
         return `
             <div class="result-card">
@@ -109,16 +128,28 @@ function calc() {
                 <div class="result-item"><span>1万x${days}天</span><span class="num">${formatMoney(interestPerWan)} 元</span></div>
                 <div class="result-item"><span>${amountWan}万日息</span><span class="num">${formatMoney(dailyInterest)} 元</span></div>
                 <div class="formula formula-main">
-                    ${amountWan}万x${days}天 = ${amountWan}万×${rateValue.toFixed(3)}%×${days}/365 = ${formatMoney(interest)}元
+                    ${amountWan}万x${days}天 = ${amountWan}万×${rateValue.toFixed(3)}%×${days}/${yearDays} = ${formatMoney(interest)}元
                 </div>
                 <div class="formula">
-                    手续费=${amountWan}万×0.001‰×${Number(feeRateInput.value)}%=${formatMoney(fee)}元
+                    手续费=${amountWan}万×0.001‰×${Number(feeRateInput.value)}%×${feeDays}天=${formatMoney(fee)}元
+                </div>
+                <div class="formula formula-main">
+                    收益 = ${formatMoney(interest)}元 - ${formatMoney(fee)}元 = ${formatMoney(final)}元 (${(final_rate * 100).toFixed(0)}%)
                 </div>
             </div>
         `;
     }).join('');
 
     results.innerHTML = html;
+
+    if (formulaNote) {
+        formulaNote.innerHTML = `
+            <span>计算公式：</span>
+            <span>利息 = 成交金额 × 年化利率 × 计息天数 / ${yearDays}</span>
+            <span>手续费 = 成交金额 × 0.001‰ × 折扣 × ${feeDays}天</span>
+            <span>- 7天为5，14天为10，28天为20，91和182天为30</span>
+        `;
+    }
 
     const customRateInput = document.getElementById('customRate');
     if (customRateInput) {
@@ -137,6 +168,14 @@ amountInput.addEventListener('input', () => {
 feeRateInput.addEventListener('input', () => {
     feeRateVal.textContent = feeRateInput.value;
     calc();
+});
+
+yearDaysGroup.addEventListener('click', (e) => {
+    if (e.target.tagName === 'BUTTON') {
+        yearDaysGroup.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+        e.target.classList.add('active');
+        calc();
+    }
 });
 
 daysGroup.addEventListener('click', (e) => {

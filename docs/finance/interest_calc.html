@@ -25,6 +25,14 @@
             </div>
 
             <div class="form-row">
+                <label>全年天数</label>
+                <div class="select-group" id="yearDaysGroup">
+                    <button class="active" data-value="365">深交所 365天</button>
+                    <button data-value="360">上证所 360天</button>
+                </div>
+            </div>
+
+            <div class="form-row">
                 <label>计息天数</label>
                 <div class="select-group" id="daysGroup">
                     <input type="text" id="customDays" class="custom-input" placeholder="自填" min="1">
@@ -35,11 +43,7 @@
         <div class="card">
             <div class="results-grid" id="results">
             </div>
-            <div class="note">
-                <span>计算公式：</span>
-                <span>利息 = 成交金额 × 年化利率 × 计息天数 / 365</span>
-                <span>每日利息 = 利息 / 计息天数</span>
-                <span>手续费 = 成交金额 × 0.001‰ × 折扣</span>
+            <div class="note" id="formulaNote">
             </div>
         </div>
     </div>
