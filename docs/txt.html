@@ -8,6 +8,7 @@
     <link href="https://ajax.aspnetcdn.com/ajax/bootstrap/5.2.3/css/bootstrap.min.css" rel="stylesheet"
           crossorigin="anonymous">
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 <div class="container" id="app">
@@ -69,10 +70,18 @@
                        v-model="action">
                 <label class="form-check-label" for="action5">Reformat Docker command</label>
             </div>
+            <div class="form-check my-2">
+                <input class="form-check-input" type="radio" name="action" value="action6" id="action6"
+                       v-model="action">
+                <label class="form-check-label" for="action6">Generate QR Code</label>
+            </div>
         </div>
     </div>
     <div class="my-2">
-        <textarea class="form-control" id="output" ref="output" style="height: 500px">{{ output }}</textarea>
+        <div v-if="action === 'action6'" class="d-flex justify-content-center">
+            <div id="qrcode" ref="qrcode"></div>
+        </div>
+        <textarea v-else class="form-control" id="output" ref="output" style="height: 500px">{{ output }}</textarea>
     </div>
 </div>
 <script>
@@ -118,6 +127,11 @@
 
                 if (this.action === "action5") {
                     this.output = lines.map(line => this.reformatDockerCmd(line.trim())).join("\n");
+                    return;
+                }
+
+                if (this.action === "action6") {
+                    this.$nextTick(() => this.generateQRCode());
                     return;
                 }
 
@@ -229,6 +243,23 @@
                 }
 
                 return lines.join("\n");
+            },
+
+            generateQRCode() {
+                const container = this.$refs.qrcode;
+                if (!container) return;
+                container.innerHTML = '';
+                const text = this.input.trim();
+                if (text) {
+                    new QRCode(container, {
+                        text: text,
+                        width: 300,
+                        height: 300,
+                        colorDark: "#000000",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                }
             },
 
             copy() {
