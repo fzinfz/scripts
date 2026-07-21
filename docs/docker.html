@@ -36,7 +36,7 @@
         </form>
     </div>
     <div class="container">
-        <form>
+        <form id="form_run">
             <h3>
                 <a href="https://docs.docker.com/engine/reference/run/">docker run</a>
             </h3>
@@ -73,7 +73,7 @@
                 <input class="form-check-input checkbox-group-2" type="checkbox" value="/bin/sh" style="margin-left:0.5rem;">
             </div>
         </form>
-        <form>
+        <form id="form_exec">
             <h3>
                 <a href="https://docs.docker.com/engine/reference/commandline/exec/">docker exec</a>
             </h3>
@@ -83,6 +83,30 @@
                 <input class="form-check-input checkbox-group-3" type="checkbox" checked value="">
                 <input class="form-check-input checkbox-group-3" type="checkbox" value="/bin/bash">
                 <input class="form-check-input checkbox-group-3" type="checkbox" value="/bin/sh" style="margin-left:0.5rem;">
+            </div>
+        </form>
+        <form id="form_xargs">
+            <h3>
+                .Name | grep $KEYWORD | xargs
+            </h3>
+            <div class="form-inline">
+                <input id="xargs_keyword" class="form-control mgn txt" placeholder="KEYWORD">
+                <!-- group 1: resource type to operate on -->
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="xargs_resource" value="volume" checked>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="xargs_resource" value="network">
+                </div>
+             
+                <div class="form-check-inline">|</div>
+                <!-- group 2: action to run via xargs -->
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="xargs_action" value="rm" checked>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="xargs_action" value="ls">
+                </div>
             </div>
         </form>
     </div>
@@ -103,80 +127,99 @@
         crossorigin="anonymous"></script>
 
     <script>
+        // Open all external links in a new tab
         $('a').attr('target', '_blank');
 
-        $('.form-check-input').each(function (index) {
-            $(this).attr('id', 'checkbox_' + index);
-            var e = '<label class="form-check-label" for="checkbox_' + index + '">' + $(this).val() + '</label>';
-            $(this).after(e);
-        })
+        // ----- UI helper: append a label (showing the input's value) after each option input -----
+        function addValueLabels(selector) {
+            $(selector).each(function (index) {
+                var id = 'option_' + index;
+                $(this).attr('id', id);
+                $(this).after('<label class="form-check-label" for="' + id + '">' + $(this).val() + '</label>');
+            });
+        }
+        addValueLabels('#form_run .form-check-input, #form_exec .form-check-input');
+        addValueLabels('#form_xargs .form-check-input');
 
-        function cmd_generate() {
-            setTimeout(() => {
-
-                var result = $(this).closest('form').find('a').text() + ' '; //prefix
-                var txt = $(this).closest('form').find('.txt').val() + ' '; //input text
-                name = txt.replace(/.*\//, "").replace(/:/, "-");
-                
-                if (result.includes('docker run')){                    
-                    result = "n=" + name 
-                        + "; docker stop $n 2>/dev/null; docker rm $n 2>/dev/null\n\n" 
-                        + result;
-                    result += '--name $n '
-                } 
-                                
-                $(this).closest('form').find('input').each(function (index, item) {
-                    if ($(item).prop('checked') || (!$(item).is(':checkbox'))) {
-                        result += $(item).val() + ' ';
-                    }
-                });
-
-                $('#result').val(result);
-            }, 100);
+        // ----- Result output -----
+        function setResult(text) {
+            $('#result').val(text);
         }
 
-        $('input').not('.checkbox-group-1').on('click input focus', cmd_generate)
+        // ----- Command builders: one per form -----
+
+        // docker run: stop/remove any existing container with the same name first,
+        // then build the full run command from checked options + image input.
+        function buildRunCmd() {
+            var $form = $('#form_run');
+            var image = $form.find('.txt').val().trim();
+            // Derive container name from image: strip registry/path prefix, replace ":" with "-"
+            var name = image.replace(/.*\//, '').replace(/:/, '-');
+
+            var cmd = '';
+            if (name) {
+                cmd += 'n=' + name + '; docker stop $n 2>/dev/null; docker rm $n 2>/dev/null\n\n';
+            }
+            cmd += 'docker run ';
+            if (name) cmd += '--name $n ';
+            cmd += collectCheckedValues($form) + image;
+            return cmd;
+        }
+
+        // docker exec: -it (optional) + container name + shell choice
+        function buildExecCmd() {
+            var $form = $('#form_exec');
+            return 'docker exec ' + collectCheckedValues($form) + $form.find('.txt').val().trim();
+        }
+
+        // name | xargs: pipe matching resource names into "docker <resource> <action>"
+        // e.g. docker volume ls --format '{{.Name}}' | grep KEYWORD | xargs docker volume rm
+        function buildXargsCmd() {
+            var keyword = $('#xargs_keyword').val().trim();
+            var resource = $('input[name="xargs_resource"]:checked').val(); // volume | network
+            var action = $('input[name="xargs_action"]:checked').val();     // rm | ls
+            return "docker " + resource + " ls --format '{{.Name}}' | grep "
+                + keyword + " | xargs docker " + resource + " " + action;
+        }
+
+        // Collect the values of all checked option inputs inside the form, space-separated.
+        function collectCheckedValues($form) {
+            var parts = [];
+            $form.find('.form-check-input:checked').each(function () {
+                if ($(this).val()) parts.push($(this).val());
+            });
+            return parts.length ? parts.join(' ') + ' ' : '';
+        }
+
+        // ----- Event wiring -----
+        // Rebuild the corresponding command whenever an input in a form changes.
+        $('#form_run input').on('click input focus', function () { setResult(buildRunCmd()); });
+        $('#form_exec input').on('click input focus', function () { setResult(buildExecCmd()); });
+        $('#form_xargs input').on('click input focus', function () { setResult(buildXargsCmd()); });
         $('.txt').first().focus();
 
-        function handle_checkbox(event) {
-            var v = $(this).val();
-            var checked = $(this).prop('checked');
-
-            $(event.data.class).each(function (index, item) {
-                if ($(item).val() == v) return true;
-                $(item).prop('checked', !checked)
-            });
+        // ----- Exclusive checkbox groups -----
+        // Within a group, checking one box unchecks all the others (radio-like behavior).
+        function handleExclusiveCheckbox(event) {
+            var groupSelector = event.data.group;
+            if (!$(this).prop('checked')) return; // only react when a box gets checked
+            $(groupSelector).not(this).prop('checked', false);
             $(this).closest('form').find('.txt').focus();
         }
 
         for (var i = 1; i <= 3; i++) {
-            var s = '.checkbox-group-' + i;
-            $(s).on('click', { class: s }, handle_checkbox);
+            var group = '.checkbox-group-' + i;
+            $(group).on('click', { group: group }, handleExclusiveCheckbox);
         }
 
-        $('#btn_copy').on("click", function () {
+        // ----- Copy button -----
+        $('#btn_copy').on('click', function () {
             $('#result').select();
-            document.execCommand("copy");
-            $('#btn_copy').text("Copied");
+            document.execCommand('copy');
+            $('#btn_copy').text('Copied');
         });
     </script>
 
-    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-4845608-5"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments) };
-        gtag('js', new Date());
-        gtag('config', 'UA-4845608-5');
-    </script>
-    <script>
-        var _hmt = _hmt || [];
-        (function () {
-            var hm = document.createElement("script");
-            hm.src = "https://hm.baidu.com/hm.js?2d7d9d6bb9fdf9d1d65d3d9c0624a6f9";
-            var s = document.getElementsByTagName("script")[0];
-            s.parentNode.insertBefore(hm, s);
-        })();
-    </script>
 </body>
 
 </html>
