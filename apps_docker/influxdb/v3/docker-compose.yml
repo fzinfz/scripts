@@ -1,0 +1,65 @@
+# InfluxDB 3 Core + InfluxDB 3 Explorer (UI)
+#
+#   UI (Explorer) : http://<host>:8001   (container port 8080)
+#   Core HTTP API : http://<host>:8181   (used by the UI / clients)
+#
+# The UI is pre-configured (see ./config/config.json) to connect to the Core
+# service. If you open the UI from a remote machine, change
+# DEFAULT_INFLUX_SERVER in ./config/config.json to the host's reachable
+# address, e.g. http://<host-ip>:8181
+
+# 72-hour limitation: https://www.influxdata.com/blog/influxdb3-open-source-public-alpha-jan-27/
+
+services:
+  influxdb3-core:
+    image: influxdb:3-core
+    container_name: influxdb3-core
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:8181:8181"
+    volumes:
+      - influxdb3-core-data:/var/lib/influxdb3
+    # influxdb3 serve now REQUIRES a --node-id. The image entrypoint turns
+    # a command starting with `serve` into `influxdb3 serve ...`, so we pass
+    # the required argument here. object-store=file persists data to the
+    # volume mounted at /var/lib/influxdb3 (INFLUXDB_IOX_DB_DIR).
+    command:
+      - "serve"
+      - "--node-id=influxdb3-core"
+      - "--object-store=file"
+      # `--disable-authz` only accepts `health`, `ping`, `metrics` (NOT `ready`).
+      # The newer /ready endpoint always requires a token, so the healthcheck
+      # below probes /health (and /ping) which are unauthenticated.
+      - "--disable-authz=health,ping"
+    environment:
+      # Silence the "LOG_FILTER is deprecated" warning from the image default.
+      - LOG_FILTER
+      - INFLUXDB3_LOG_FILTER=info
+    healthcheck:
+      # `influxdb3 server ping` no longer exists. The HTTP /ready endpoint
+      # requires a token (not covered by --disable-authz), so probe the
+      # unauthenticated /health (with /ping fallback) instead.
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8181/health || curl -fsS http://localhost:8181/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  influxdb3-ui:
+    image: influxdata/influxdb3-ui:1.9.0
+    container_name: influxdb3-ui
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:8182:8080"
+    volumes:
+      - influxdb3-ui-db:/db
+    environment:
+      # Generate a stable secret so sessions survive restarts:
+      #   export SESSION_SECRET_KEY=$(openssl rand -hex 32)
+      SESSION_SECRET_KEY: ${SESSION_SECRET_KEY:-change-me-to-a-random-32-char-hex}
+    depends_on:
+      influxdb3-core:
+        condition: service_healthy
+
+volumes:
+  influxdb3-core-data:
+  influxdb3-ui-db:

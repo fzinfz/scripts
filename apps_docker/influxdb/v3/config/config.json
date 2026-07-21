@@ -1,0 +1,4 @@
+{
+  "DEFAULT_INFLUX_SERVER": "http://localhost:8181",
+  "DEFAULT_SERVER_NAME": "InfluxDB 3 Core"
+}

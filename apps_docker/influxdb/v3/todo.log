@@ -1,0 +1,7 @@
+# docker logs influxdb3-core
+2026-07-21T09:53:00.300209Z ERROR influxdb3_server::http: cannot authenticate token e=InvalidToken path="/api/v3/query_sql"
+2026-07-21T09:53:00.300229Z ERROR influxdb3_server::http: Error while handling request error=the request was not authenticated method=GET path=/api/v3/query_sql content_length=None database=_internal client_ip=172.20.0.1
+
+# docker logs influxdb3-ui
+nginx: [alert] could not open error log file: open() "/var/lib/nginx/logs/error.log" failed (13: Permission denied)
+Session secret key: change-me-to-a-random-32-char-hex
