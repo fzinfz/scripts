@@ -39,16 +39,29 @@
     <form>
         <textarea class="form-control my-2 hide-in-pure-mode" id="raw" rows="6"></textarea>
         <textarea class="form-control my-2" id='raw2table_result' rows="8"></textarea>
-        <button id="btn_copy" class="btn btn-info mx-2" onclick="javascript:return false;">Copy</button>
-        <label id="hint"></label>
-        <button id="btn_del" class="btn btn-success mx-3" onclick="javascript:return false;" data-toggle="tooltip"
-                data-placement="top"
-                title="Live Markdown Editor">Pure Edit Mode
-        </button>
-        <label class="form-check-label">
-            <input class="form-check-input mx-2" type="checkbox" id="is_center" value="">Centered
-        </label>
+        <div class="d-flex justify-content-between">
+            <div>
+                <button id="btn_copy" class="btn btn-info mx-2" onclick="javascript:return false;">Copy</button>
+                <label id="hint"></label>
+                <button id="btn_del" class="btn btn-success mx-3" onclick="javascript:return false;" data-toggle="tooltip"
+                        data-placement="top"
+                        title="Live Markdown Editor">Pure Edit Mode
+                </button>
+                <label class="form-check-label">
+                    <input class="form-check-input mx-2" type="checkbox" id="is_center" value="">Centered
+                </label>
+            </div>
+            <div>
+                <button id="btn_copy_preview" class="btn btn-info mx-1 d-none" type="button">Copy</button>
+                <label id="hint_preview" class="mx-1 d-none"></label>
+                <button id="btn_reset_preview" class="btn btn-warning mx-1 d-none" type="button">Reset</button>
+                <input placeholder="columns to delete, e.g.: 1,2-5" id="columns_to_delete"></input>
+            </div>
+        </div>
+        <!-- Rendered markdown preview (div). Hidden when #columns_to_delete is focused. -->
         <div id="preview" class="py-2"></div>
+        <!-- Edited markdown textarea (column-deleted). Hidden by default; shown when #columns_to_delete is focused. -->
+        <textarea id="preview_edit" class="form-control my-2 d-none" rows="10"></textarea>
     </form>
 </div>
 
@@ -74,33 +87,206 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/showdown/1.8.5/showdown.min.js"></script>
 
 <script>
+    /* =====================================================================
+     * Markdown Table Live
+     * ---------------------------------------------------------------------
+     * Pipeline:
+     *   1. #raw (user input) is converted by to_md() into #raw2table_result
+     *      (the markdown source).
+     *   2. #preview shows the rendered HTML of that markdown (default mode).
+     *   3. When #columns_to_delete is focused, #preview switches to a
+     *      textarea holding the EDITED markdown (columns removed), and a
+     *      copy button is added.
+     * ===================================================================== */
+
+    // Open every link in a new tab.
     $('a').attr('target', '_blank');
 
+    /* ---------------------------------------------------------------------
+     * Preview rendering
+     * -------------------------------------------------------------------
+     * Two static preview elements coexist in the HTML:
+     *   - #preview      : <div>  showing rendered markdown (HTML), default.
+     *   - #preview_edit : <textarea> showing the EDITED markdown (columns
+     *                     removed), hidden by default.
+     * When the user focuses #columns_to_delete, switchToTextareaPreview()
+     * hides #preview and reveals #preview_edit plus the Copy / Reset
+     * buttons (also static, hidden by default via `d-none`).
+     * ------------------------------------------------------------------- */
+
+    // Markdown -> HTML converter (used while #preview is a div).
     var md2html = new showdown.Converter();
     md2html.setOption('tables', 'true');
 
+    // Whether #preview is currently in textarea (edit) mode.
+    var previewIsTextarea = false;
+
+    /**
+     * Refresh #preview. Renders HTML into the div, or fills the textarea
+     * with the column-deleted markdown, depending on the current mode.
+     * The 100ms delay lets the DOM settle after paste/input events.
+     */
     function md_preview() {
-        setTimeout(() => {
-            document.getElementById('preview').innerHTML
-                = md2html.makeHtml($('#raw2table_result').val());
-            $('table').attr('class', 'table table-bordered');
-        }, 100);
+        setTimeout(renderPreview, 100);
     }
 
+    function renderPreview() {
+        if (previewIsTextarea) {
+            updatePreview();
+        } else {
+            $('#preview').html(md2html.makeHtml($('#raw2table_result').val()));
+            $('#preview table').attr('class', 'table table-bordered');
+        }
+    }
+
+    /**
+     * Switch #preview from the rendered-HTML div into the editable textarea
+     * (#preview_edit) holding the column-deleted markdown. Triggered the
+     * first time the user focuses #columns_to_delete. The Copy / Reset
+     * buttons and hint label are static in HTML (hidden by default); here
+     * we simply reveal them by removing `d-none`.
+     */
+    function switchToTextareaPreview() {
+        if (previewIsTextarea) return;
+        previewIsTextarea = true;
+
+        // Hide the rendered-HTML div and show the editable textarea.
+        $('#preview').addClass('d-none');
+        $('#preview_edit').removeClass('d-none');
+
+        // Reveal the Copy / Reset buttons and hint label.
+        $('#btn_copy_preview, #hint_preview, #btn_reset_preview').removeClass('d-none');
+
+        // Populate the textarea with the edited markdown.
+        updatePreview();
+    }
+
+    /**
+     * Reset to the default state: clear the column-delete input, hide the
+     * Copy / Reset buttons, and switch #preview back to the rendered-HTML
+     * div. All elements are static in HTML; only visibility is toggled.
+     */
+    function resetPreview() {
+        // Clear the typed column spec.
+        $('#columns_to_delete').val('');
+
+        // Hide the Copy / Reset buttons and clear the hint text.
+        $('#btn_copy_preview, #hint_preview, #btn_reset_preview').addClass('d-none');
+        $('#hint_preview').text('');
+
+        // Switch #preview back to the rendered-HTML div.
+        if (previewIsTextarea) {
+            previewIsTextarea = false;
+            $('#preview_edit').addClass('d-none');
+            $('#preview').removeClass('d-none');
+        }
+
+        // Re-render the markdown as HTML.
+        renderPreview();
+    }
+
+    /**
+     * Build the edited markdown shown in #preview (textarea mode):
+     *   1. read the markdown source from #raw2table_result
+     *   2. read the "columns to delete" spec from #columns_to_delete
+     *   3. remove those columns from every table row
+     *   4. write the edited markdown into the #preview textarea
+     */
+    function updatePreview() {
+        var source = $('#raw2table_result').val();
+        var spec = $('#columns_to_delete').val();
+        var colsToDelete = parseColumnSpec(spec);
+        var edited = deleteColumnsFromMarkdown(source, colsToDelete);
+        $('#preview_edit').val(edited);
+    }
+
+    /* ---------------------------------------------------------------------
+     * Column deletion helpers
+     * ------------------------------------------------------------------- */
+
+    /**
+     * Parse a column spec such as "1,2-5,7" into a set of 0-based indices.
+     * User input is 1-based, so "1" maps to index 0.
+     * Returns an empty set when the spec is blank (nothing to delete).
+     */
+    function parseColumnSpec(spec) {
+        var cols = new Set();
+        if (!spec || !spec.trim()) return cols;
+
+        spec.split(',').forEach(function (part) {
+            part = part.trim();
+            if (!part) return;
+
+            if (part.indexOf('-') !== -1) {
+                // Range, e.g. "2-5" -> columns 2,3,4,5.
+                var range = part.split('-');
+                var start = parseInt(range[0], 10);
+                var end = parseInt(range[1], 10);
+                if (isNaN(start) || isNaN(end)) return;
+                for (var i = start; i <= end; i++) cols.add(i - 1);
+            } else {
+                // Single column, e.g. "3".
+                var n = parseInt(part, 10);
+                if (!isNaN(n)) cols.add(n - 1);
+            }
+        });
+        return cols;
+    }
+
+    /**
+     * Remove the given 0-based columns from every line of a markdown table.
+     * Lines without a pipe (blank lines, prose) are returned unchanged.
+     * Leading/trailing pipes on each row are preserved.
+     */
+    function deleteColumnsFromMarkdown(mdText, colsToDelete) {
+        if (!mdText || colsToDelete.size === 0) return mdText;
+
+        return mdText.split('\n').map(function (line) {
+            if (line.indexOf('|') === -1) return line;
+
+            // Remember bordering pipes so we can restore them after splitting.
+            var startsWithPipe = line.charAt(0) === '|';
+            var endsWithPipe = line.charAt(line.length - 1) === '|';
+
+            var inner = line;
+            if (startsWithPipe) inner = inner.substring(1);
+            if (endsWithPipe) inner = inner.substring(0, inner.length - 1);
+
+            var cells = inner.split('|');
+            var kept = cells.filter(function (_, idx) {
+                return !colsToDelete.has(idx);
+            });
+
+            var result = kept.join('|');
+            if (startsWithPipe) result = '|' + result;
+            if (endsWithPipe) result = result + '|';
+            return result;
+        }).join('\n');
+    }
+
+    /* ---------------------------------------------------------------------
+     * Input -> markdown conversion
+     * ------------------------------------------------------------------- */
+
+    /**
+     * Convert plain (TAB-separated) text from #raw into a markdown table.
+     * Pipes are wrapped around cells and a "---" separator row is generated
+     * from the header width.
+     */
     function plain2md() {
         var raw = $('#raw').val()
             .replace(/(^|$|\t)/g, "|")
             .replace(/\|\t\|/g, "|\t")
-            .replace(/\n/g, "|\n|")
-        ;
+            .replace(/\n/g, "|\n|");
 
-        var head_line = raw.match(/.*/)[0].replace(/[^\|]+/g, "---");
-        var result = raw.replace(/\n/, ["\n", head_line, "\n"].join(""));
+        // Build the separator row ("---") matching the header cell widths.
+        var headLine = raw.match(/.*/)[0].replace(/[^\|]+/g, "---");
+        var result = raw.replace(/\n/, ["\n", headLine, "\n"].join(""));
         $('#raw2table_result').val(result);
         md_preview();
     }
 
-    // http://stackoverflow.com/a/5450113
+    // Repeat `pattern` `count` times. Source: http://stackoverflow.com/a/5450113
     function repeat(pattern, count) {
         if (count < 1) return '';
         var result = '';
@@ -111,85 +297,131 @@
         return result + pattern;
     }
 
+    /**
+     * Convert an HTML table (pasted into #raw) into a markdown table.
+     * Based on https://gist.github.com/sunnywalker/be7b2225b0ff175618c76695f7a888e1
+     */
     function html2md() {
         var t = $('#raw').val();
-        if (true) {
-            // @Author: https://gist.github.com/sunnywalker/be7b2225b0ff175618c76695f7a888e1
-            t = t.replace(/\t/g, ' '); // convert tabs to a single space
-            t = t.replace(/\s*[\r\n]\s*/g, ''); // remove lines
-            t = t.replace(/<\!--[\s\S]*?-->/g, ''); // remove html comments
-            t = t.replace(/ *<a[^>]* href="(.*?)"[^>]*> *(.*?)<\/a>/ig, '[$2]($1)'); // convert anchor tags
-            t = t.replace(/<\/?strong.*?>/g, '**'); // convert strong to **
-            t = t.replace(/<\/?em.*?>/g, '_'); // convert em to _
-            t = t.replace(/<\/?code.*?>/g, '`'); // convert code to `
-            t = t.replace(/<img[^>]* src="(.*?)"[^>]* alt="(.*?)"[^>]*>/ig, '![$2]($1)'); // convert images with src, alt
-            t = t.replace(/<img[^>]* alt="(.*?)"[^>]* src="(.*?)"[^>]*>/ig, '![$1]($2)'); // convert images with alt, src
-            t = t.replace(/ *<tr[^>]*>/ig, '\n|'); // build <tr> as "\n|"
-            t = t.replace(/\s*<t[dh].*?>/ig, ' '); // convert <td> and <th> to a space
-            t = t.replace(/\s*<\/t[dh]>/ig, ' |'); // build </td> and </th> as " |"
-            t = t.replace(/&nbsp;/ig, ''); // drop non-breaking spaces
-            t = t.replace(/&amp;/ig, '&'); // de-entize ampersands
-            t = t.replace(/<br[^>]*>/ig, '\t'); // temporarily convert BR tags to tabs
-            t = t.replace(/<\/?[^>]+>/ig, ''); // drop all other tags
-            t = t.replace(/\t *\|/g, ' |'); // drop cell-ending BRs
-            t = t.replace(/\s*\t\s*/g, '<br />'); // convert tabs back to BR tags
-            t = t.replace(/\| {2,}/g, '| '); // tighten spacing after the pipe symbols
-            t = t.replace(/ {2,}\|/g, ' |'); // tighten spacing before the pipe symbols
-            t = t.replace(/^ +\|/gm, '|'); // trim line-leading whitespace
-            t = t.replace(/ {4,}/g, '   '); // convert 4+ spaces to three spaces
-            t = t.replace(/^\s+|\s+$/g, ''); // trim whitespace
-            // generate the header row separators
-            var lines = t.split("\n");
-            if (lines && lines.length) {
-                var segments = lines[0].split('|'),
-                    headers = '|';
-                for (var j = 1; j < segments.length - 1; j++) {
-                    headers += repeat('-', segments[j].length) + '|';
-                }
-                // console.log(headers);
-                t = lines[0] + "\n" + headers + "\n" + lines.slice(1).join("\n");
+
+        // Normalise whitespace and strip comments.
+        t = t.replace(/\t/g, ' ');              // tabs -> single space
+        t = t.replace(/\s*[\r\n]\s*/g, '');      // collapse newlines
+        t = t.replace(/<\!--[\s\S]*?-->/g, '');  // drop HTML comments
+
+        // Inline elements -> markdown equivalents.
+        t = t.replace(/ *<a[^>]* href="(.*?)"[^>]*> *(.*?)<\/a>/ig, '[$2]($1)');
+        t = t.replace(/<\/?strong.*?>/g, '**');
+        t = t.replace(/<\/?em.*?>/g, '_');
+        t = t.replace(/<\/?code.*?>/g, '`');
+        t = t.replace(/<img[^>]* src="(.*?)"[^>]* alt="(.*?)"[^>]*>/ig, '![$2]($1)');
+        t = t.replace(/<img[^>]* alt="(.*?)"[^>]* src="(.*?)"[^>]*>/ig, '![$1]($2)');
+
+        // Table rows/cells -> markdown pipes.
+        t = t.replace(/ *<tr[^>]*>/ig, '\n|');   // each <tr> starts a new row
+        t = t.replace(/\s*<t[dh].*?>/ig, ' ');   // <td>/<th> -> space
+        t = t.replace(/\s*<\/t[dh]>/ig, ' |');   // </td>/</th> -> " |"
+
+        // Entities & leftover tags.
+        t = t.replace(/&nbsp;/ig, '');
+        t = t.replace(/&amp;/ig, '&');
+        t = t.replace(/<br[^>]*>/ig, '\t');       // <br> -> tab (temporary)
+        t = t.replace(/<\/?[^>]+>/ig, '');         // drop remaining tags
+        t = t.replace(/\t *\|/g, ' |');            // drop cell-ending <br>s
+        t = t.replace(/\s*\t\s*/g, '<br />');      // tabs back to <br>
+        t = t.replace(/\| {2,}/g, '| ');           // tighten spacing after pipe
+        t = t.replace(/ {2,}\|/g, ' |');           // tighten spacing before pipe
+        t = t.replace(/^ +\|/gm, '|');             // trim line-leading spaces
+        t = t.replace(/ {4,}/g, '   ');            // collapse 4+ spaces to 3
+        t = t.replace(/^\s+|\s+$/g, '');           // trim overall whitespace
+
+        // Generate the header separator row from the first row's cell widths.
+        var lines = t.split("\n");
+        if (lines && lines.length) {
+            var segments = lines[0].split('|'),
+                headers = '|';
+            for (var j = 1; j < segments.length - 1; j++) {
+                headers += repeat('-', segments[j].length) + '|';
             }
+            t = lines[0] + "\n" + headers + "\n" + lines.slice(1).join("\n");
         }
+
         $('#raw2table_result').val(t);
         md_preview();
     }
 
+    /**
+     * Detect whether #raw holds HTML or plain text and convert accordingly.
+     */
     function to_md() {
-        var is_html = $('#raw').val().match(/\<td\>/i);
-        if (is_html) {
-            html2md()
+        var isHtml = $('#raw').val().match(/\<td\>/i);
+        if (isHtml) {
+            html2md();
         } else {
-            plain2md()
+            plain2md();
         }
-        ;
     }
 
+    /**
+     * Toggle center alignment for every column by rewriting the separator
+     * row: "---" <-> ":---:".
+     */
     function center() {
-        var is_center = document.getElementById("is_center").checked;
-        var old_value = $('#raw2table_result').val();
-        var new_value = is_center
-            ? old_value.replace(/-{3,}/g, ":---:")
-            : old_value.replace(/:-{3,}:/g, "---");
-        setTimeout(() => {
-            $('#raw2table_result').val(new_value);
+        var isCenter = document.getElementById("is_center").checked;
+        var oldValue = $('#raw2table_result').val();
+        var newValue = isCenter
+            ? oldValue.replace(/-{3,}/g, ":---:")
+            : oldValue.replace(/:-{3,}:/g, "---");
+        setTimeout(function () {
+            $('#raw2table_result').val(newValue);
         }, 100);
         md_preview();
     }
 
+    /* ---------------------------------------------------------------------
+     * Event bindings
+     * ------------------------------------------------------------------- */
+
+    // Convert input -> markdown whenever #raw changes.
     $("#raw").on("select paste input", to_md);
+
+    // Re-render the preview whenever the markdown source is edited.
     $('#raw2table_result').on("select paste input", md_preview);
+
+    // Toggle column centering.
     $('#is_center').on("change", center);
+
+    // First focus on the column-delete input swaps #preview into an editable textarea.
+    $('#columns_to_delete').on("focus", switchToTextareaPreview);
+    // Typing/changing the column spec refreshes the preview textarea.
+    $('#columns_to_delete').on("input change", updatePreview);
+
+    // Copy the markdown source to the clipboard.
     $('#btn_copy').on("click", function () {
         $('#raw2table_result').select();
         document.execCommand("copy");
         $('#hint').text("Copied");
     });
+
+    // Copy the EDITED markdown (textarea #preview_edit) to the clipboard.
+    $('#btn_copy_preview').on("click", function () {
+        $('#preview_edit').select();
+        document.execCommand("copy");
+        $('#hint_preview').text("Copied");
+    });
+
+    // Reset: clear the column spec, hide buttons, revert to div preview.
+    $('#btn_reset_preview').on("click", resetPreview);
+
+    // "Pure Edit Mode": hide chrome and focus the markdown editor.
     $('#btn_del').on("click", function () {
         $('.hide-in-pure-mode').hide();
         $('#raw2table_result').val("").select();
     });
 
-    //demo on load
+    /* ---------------------------------------------------------------------
+     * Demo content loaded on page load
+     * ------------------------------------------------------------------- */
     $('#raw').val(
         `Paste\tText or HTML\tHere
 Plain text table\tsupports\tTAB-separated columns
