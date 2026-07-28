@@ -1,0 +1,13 @@
+# https://github.com/akitaonrails/FrankMD
+# AI provider: auto, ollama, openrouter, anthropic, gemini, openai
+
+services:
+  frankmd:
+    image: akitaonrails/frankmd:0.6.1
+    container_name: frankmd
+    restart: unless-stopped
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "8006:80"
+    volumes:
+      - /data/conf/docusaurus/docs:/rails/notes
