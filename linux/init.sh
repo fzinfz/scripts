@@ -35,7 +35,8 @@ BC=$'\e[95m'; EC=$'\e[0m';
 #   $2 - Variable name to store input (default: a)
 # Usage:
 #   q "Enter your name"          # stores input in $a
-#   q "Enter port" port          # stores input in $port
+#   q "Using: ${ct_id_default} (press Enter to accept or type new)" CT_ID
+#   CT_ID=${CT_ID:-$ct_id_default}
 q(){   read -p "${BC}[$(now)] <Question> $1${EC} " ${2:-a} ; }
 
 # ask(prompt, [var_name])
