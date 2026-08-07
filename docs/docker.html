@@ -31,7 +31,15 @@
                 <div class="input-group-prepend">
                     <button id="btn_copy" class="btn btn-success" onclick="javascript:return false;">Copy</button>
                 </div>
-                <textarea type="text" class="form-control" rows="6" placeholder="Result will shown here" id='result'> </textarea>
+                <textarea type="text" class="form-control" rows="4" placeholder="Result will shown here" id='result'> </textarea>
+            </div>
+        </form>
+        <form>
+            <div class="input-group mb-3 mgn">
+                <div class="input-group-prepend">
+                    <button id="btn_copy2" class="btn btn-success" onclick="javascript:return false;">Copy</button>
+                </div>
+                <textarea type="text" class="form-control" rows="1" placeholder="Exec result will shown here" id='result2'> </textarea>
             </div>
         </form>
     </div>
@@ -114,6 +122,17 @@
         </form>
     </div>
 
+    <div class="container">
+        <form>
+            <div class="input-group mb-3 mgn">
+                <div class="input-group-prepend">
+                    <button id="btn_copy3" class="btn btn-success" onclick="javascript:return false;">Copy</button>
+                </div>
+                <textarea type="text" class="form-control" rows="1" placeholder="Xargs result will shown here" id='result3'> </textarea>
+            </div>
+        </form>
+    </div>
+
     <div>
         <hr />
         <div class="container d-flex justify-content-center">
@@ -147,6 +166,12 @@
         // ----- Result output -----
         function setResult(text) {
             $('#result').val(text);
+        }
+        function setResult2(text) {
+            $('#result2').val(text);
+        }
+        function setResult3(text) {
+            $('#result3').val(text);
         }
 
         // ----- Command builders: one per form -----
@@ -197,8 +222,8 @@
         // ----- Event wiring -----
         // Rebuild the corresponding command whenever an input in a form changes.
         $('#form_run input').on('click input focus', function () { setResult(buildRunCmd()); });
-        $('#form_exec input').on('click input focus', function () { setResult(buildExecCmd()); });
-        $('#form_xargs input').on('click input focus', function () { setResult(buildXargsCmd()); });
+        $('#form_exec input').on('click input focus', function () { setResult2(buildExecCmd()); });
+        $('#form_xargs input').on('click input focus', function () { setResult3(buildXargsCmd()); });
         $('.txt').first().focus();
 
         // ----- Exclusive checkbox groups -----
@@ -220,6 +245,16 @@
             $('#result').select();
             document.execCommand('copy');
             $('#btn_copy').text('Copied');
+        });
+        $('#btn_copy2').on('click', function () {
+            $('#result2').select();
+            document.execCommand('copy');
+            $('#btn_copy2').text('Copied');
+        });
+        $('#btn_copy3').on('click', function () {
+            $('#result3').select();
+            document.execCommand('copy');
+            $('#btn_copy3').text('Copied');
         });
     </script>
 
