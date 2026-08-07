@@ -9,6 +9,10 @@ STORAGE="${STORAGE:-local}"
 TEMPLATE_DIR="/var/lib/vz/template/cache"
 BRIDGE="${BRIDGE:-vmbr0}"
 
+check_pct(){
+    (! command -v /usr/sbin/pct >/dev/null 2>&1) && return 1
+}
+
 # get_ids_by_name_grep(name)
 # Search pct list output by hostname (column "name") using grep, return the vmid.
 # Args:
