@@ -1,3 +1,5 @@
+.env
+
 .mimocode/
 draft
 test*
@@ -9,3 +11,4 @@ test*
 *.pyc
 *.swp
 cred.h
+.venv

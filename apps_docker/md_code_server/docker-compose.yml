@@ -1,0 +1,15 @@
+---
+services:
+  code-server:
+    image: linuxserver/code-server:latest
+    container_name: code-server
+    environment:
+      - PUID=${UID:-1000}
+      - PGID=${GID:-1000}
+      - TZ=Asia/Shanghai
+      - DEFAULT_WORKSPACE=/workspace
+    volumes:
+      - /data/conf/vuepress-hope/src:/workspace
+    ports:
+      - 8000:8443
+    restart: unless-stopped
