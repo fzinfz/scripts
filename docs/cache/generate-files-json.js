@@ -47,16 +47,20 @@ function buildTree(dir, relativePath = '', patterns) {
         if (name === 'cache' || name === 'files.json' || name === 'generate-files-json.js') continue;
         if (isIgnored(name, childRel, patterns)) continue;
 
+        const fullPath = path.join(dir, name);
         if (entry.isDirectory()) {
-            const child = buildTree(path.join(dir, name), childRel, patterns);
+            const child = buildTree(fullPath, childRel, patterns);
             if (Object.keys(child.children).length > 0) {
                 node.children[name] = child;
             }
         } else if (name.endsWith('.html') || name.endsWith('.htm')) {
+            const stat = fs.statSync(fullPath);
             node.children[name] = {
                 name: name,
                 type: 'blob',
-                path: childRel
+                path: childRel,
+                mtime: stat.mtime.toISOString(),
+                mtimeMs: Math.round(stat.mtimeMs)
             };
         }
     }
@@ -64,7 +68,19 @@ function buildTree(dir, relativePath = '', patterns) {
     return node;
 }
 
-const patterns = loadIgnorePatterns();
-const tree = buildTree(DOCS_DIR, '', patterns);
-fs.writeFileSync(OUTPUT, JSON.stringify(tree, null, 2) + '\n', 'utf8');
-console.log(`Generated ${OUTPUT}`);
+function generateFilesJson({ write = true } = {}) {
+    const patterns = loadIgnorePatterns();
+    const tree = buildTree(DOCS_DIR, '', patterns);
+    tree.generatedAt = new Date().toISOString();
+    if (write) {
+        fs.writeFileSync(OUTPUT, JSON.stringify(tree, null, 2) + '\n', 'utf8');
+    }
+    return tree;
+}
+
+if (require.main === module) {
+    generateFilesJson({ write: true });
+    console.log(`Generated ${OUTPUT}`);
+}
+
+module.exports = { generateFilesJson };

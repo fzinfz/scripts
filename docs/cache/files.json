@@ -5,17 +5,23 @@
     "bs3.html": {
       "name": "bs3.html",
       "type": "blob",
-      "path": "bs3.html"
+      "path": "bs3.html",
+      "mtime": "2026-07-03T17:36:16.134Z",
+      "mtimeMs": 1783100176134
     },
     "bs4.html": {
       "name": "bs4.html",
       "type": "blob",
-      "path": "bs4.html"
+      "path": "bs4.html",
+      "mtime": "2026-07-03T17:36:16.134Z",
+      "mtimeMs": 1783100176134
     },
     "docker.html": {
       "name": "docker.html",
       "type": "blob",
-      "path": "docker.html"
+      "path": "docker.html",
+      "mtime": "2026-08-07T13:23:54.128Z",
+      "mtimeMs": 1786109034128
     },
     "finance": {
       "name": "finance",
@@ -24,24 +30,32 @@
         "interest_calc.html": {
           "name": "interest_calc.html",
           "type": "blob",
-          "path": "finance/interest_calc.html"
+          "path": "finance/interest_calc.html",
+          "mtime": "2026-07-21T06:42:19.611Z",
+          "mtimeMs": 1784616139611
         }
       }
     },
     "index.htm": {
       "name": "index.htm",
       "type": "blob",
-      "path": "index.htm"
+      "path": "index.htm",
+      "mtime": "2026-12-05T21:56:24.516Z",
+      "mtimeMs": 1796507784516
     },
     "md.html": {
       "name": "md.html",
       "type": "blob",
-      "path": "md.html"
+      "path": "md.html",
+      "mtime": "2026-07-22T08:30:14.290Z",
+      "mtimeMs": 1784709014290
     },
     "txt.html": {
       "name": "txt.html",
       "type": "blob",
-      "path": "txt.html"
+      "path": "txt.html",
+      "mtime": "2026-07-21T06:42:19.611Z",
+      "mtimeMs": 1784616139611
     },
     "vue": {
       "name": "vue",
@@ -50,7 +64,9 @@
         "index.html": {
           "name": "index.html",
           "type": "blob",
-          "path": "vue/index.html"
+          "path": "vue/index.html",
+          "mtime": "2026-07-03T17:36:16.134Z",
+          "mtimeMs": 1783100176134
         },
         "v3_text2links": {
           "name": "v3_text2links",
@@ -59,29 +75,39 @@
             "index.html": {
               "name": "index.html",
               "type": "blob",
-              "path": "vue/v3_text2links/index.html"
+              "path": "vue/v3_text2links/index.html",
+              "mtime": "2026-07-03T17:36:16.135Z",
+              "mtimeMs": 1783100176135
             }
           }
         },
         "vue_bs_watch.html": {
           "name": "vue_bs_watch.html",
           "type": "blob",
-          "path": "vue/vue_bs_watch.html"
+          "path": "vue/vue_bs_watch.html",
+          "mtime": "2026-07-03T17:36:16.135Z",
+          "mtimeMs": 1783100176135
         },
         "vue_grid_table.html": {
           "name": "vue_grid_table.html",
           "type": "blob",
-          "path": "vue/vue_grid_table.html"
+          "path": "vue/vue_grid_table.html",
+          "mtime": "2026-07-03T17:36:16.135Z",
+          "mtimeMs": 1783100176135
         },
         "vue_watch_href.html": {
           "name": "vue_watch_href.html",
           "type": "blob",
-          "path": "vue/vue_watch_href.html"
+          "path": "vue/vue_watch_href.html",
+          "mtime": "2026-07-03T17:36:16.135Z",
+          "mtimeMs": 1783100176135
         },
         "vue_watch_textbox.html": {
           "name": "vue_watch_textbox.html",
           "type": "blob",
-          "path": "vue/vue_watch_textbox.html"
+          "path": "vue/vue_watch_textbox.html",
+          "mtime": "2026-07-03T17:36:16.135Z",
+          "mtimeMs": 1783100176135
         }
       }
     },
@@ -89,12 +115,22 @@
       "name": "vue3",
       "type": "tree",
       "children": {
+        "qr-code.html": {
+          "name": "qr-code.html",
+          "type": "blob",
+          "path": "vue3/qr-code.html",
+          "mtime": "2026-12-05T21:31:54.311Z",
+          "mtimeMs": 1796506314311
+        },
         "text_tools.html": {
           "name": "text_tools.html",
           "type": "blob",
-          "path": "vue3/text_tools.html"
+          "path": "vue3/text_tools.html",
+          "mtime": "2026-07-03T17:36:16.135Z",
+          "mtimeMs": 1783100176135
         }
       }
     }
-  }
+  },
+  "generatedAt": "2026-12-05T21:59:29.512Z"
 }

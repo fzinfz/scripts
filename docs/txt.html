@@ -80,12 +80,14 @@
                     <div class="form-check my-2">
                         <input class="form-check-input" type="radio" name="action" value="qrcode" id="actionQrCode"
                             v-model="action">
-                        <label class="form-check-label" for="actionQrCode">Generate QR Code</label>
+                        <label class="form-check-label" for="actionQrCode">Generate QR Code</label> &nbsp;
+                        ( <a href="./vue3/qr-code.html" target="_blank">Error Correction / Size / PNG+SVG Download</a> )
                     </div>
                 </div>
                 <div id="action-buttons" class="d-flex flex-column pt-1 ms-2">
                     <button class="btn btn-danger m-1" @click="clear">Clear Input</button>
-                    <button class="btn btn-info m-1" @click="copy" v-show="action !== 'qrcode'">{{ copyButtonText }}</button>
+                    <button class="btn btn-info m-1" @click="copy" v-show="action !== 'qrcode'">{{ copyButtonText
+                        }}</button>
                 </div>
             </div>
         </div>

@@ -20,29 +20,125 @@
             margin-top: 8px;
             margin-bottom: 8px;
         }
+        .nav-tabs .nav-link {
+            cursor: pointer;
+        }
+        .mtime-label {
+            font-size: 0.8em;
+            color: #6c757d;
+            margin-left: 8px;
+        }
+        .latest-list {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+        }
+        .latest-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 2px 0;
+        }
     </style>
 </head>
 <body>
+<div class="container pt-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom mb-3">
+        <ul class="nav nav-tabs border-bottom-0" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-github" type="button" role="tab">Github</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-local" type="button" role="tab">Local</button>
+            </li>
+        </ul>
+        <div class="d-flex align-items-center gap-2 pb-2 pb-sm-0">
+            <span id="status-info" class="text-muted small"></span>
+            <button id="btn-pick-dir" class="btn btn-sm btn-outline-secondary d-none" type="button"
+                    title="Select your local docs folder directly from disk">📂 Pick Folder</button>
+            <button id="btn-refresh" class="btn btn-sm btn-outline-primary" type="button">↻ Refresh</button>
+        </div>
+    </div>
+    <div id="content"></div>
+</div>
+
 <script>
-    (async () => {
+    (() => {
         const REPO_API = 'https://api.github.com/repositories/96431949';
         const DOCS_PREFIX = 'docs/';
+        const STORAGE_KEY = 'docs_mode';
+        const LATEST_LIMIT = 10;
 
-        async function fetchLocalFiles() {
-            try {
-                const response = await fetch('./cache/files.json');
-                if (!response.ok) return null;
-                const data = await response.json();
-                if (data && data.type === 'tree' && data.children) return data;
-                return null;
-            } catch (e) {
-                return null;
-            }
+        const tabGithub = document.getElementById('tab-github');
+        const tabLocal = document.getElementById('tab-local');
+        const btnRefresh = document.getElementById('btn-refresh');
+        const btnPickDir = document.getElementById('btn-pick-dir');
+        const statusInfo = document.getElementById('status-info');
+        const contentEl = document.getElementById('content');
+
+        const state = {
+            mode: getInitialMode(),
+            githubTree: null,
+            githubMeta: null,
+            localTree: null,
+            pickedDirHandle: null,
+            pickedFileHandles: new Map(),
+            requestId: 0
+        };
+
+        function getInitialMode() {
+            const params = new URLSearchParams(window.location.search);
+            const paramMode = (params.get('tab') || params.get('mode') || '').toLowerCase();
+            if (paramMode === 'local' || paramMode === 'github') return paramMode;
+
+            const hash = window.location.hash.replace('#', '').toLowerCase();
+            if (hash === 'local' || hash === 'github') return hash;
+
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved === 'local' || saved === 'github') return saved;
+
+            return 'github';
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, ch => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[ch]));
+        }
+
+        function formatTime(mtime) {
+            if (!mtime) return '';
+            const d = new Date(mtime);
+            if (Number.isNaN(d.getTime())) return '';
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function formatRelativeTime(mtime) {
+            if (!mtime) return '';
+            const ms = Date.now() - new Date(mtime).getTime();
+            if (Number.isNaN(ms) || ms < 0) return '';
+            const mins = Math.floor(ms / 60000);
+            if (mins < 1) return 'just now';
+            if (mins < 60) return `${mins}m ago`;
+            const hours = Math.floor(mins / 60);
+            if (hours < 24) return `${hours}h ago`;
+            const days = Math.floor(hours / 24);
+            if (days < 30) return `${days}d ago`;
+            const months = Math.floor(days / 30);
+            return `${months}mo ago`;
         }
 
         async function fetchIgnorePatterns() {
             try {
-                const response = await fetch('./ignore.txt');
+                const response = await fetch('./ignore.txt', { cache: 'no-store' });
                 if (!response.ok) return [];
                 const text = await response.text();
                 return text.split('\n')
@@ -68,12 +164,16 @@
         async function fetchGitHubTree() {
             const [ignorePatterns, repoInfo] = await Promise.all([
                 fetchIgnorePatterns(),
-                fetch(REPO_API).then(r => r.json())
+                fetch(REPO_API).then(r => {
+                    if (!r.ok) throw new Error(`GitHub API error (${r.status})`);
+                    return r.json();
+                })
             ]);
 
             const treeResponse = await fetch(
                 `https://api.github.com/repos/${repoInfo.full_name}/git/trees/${repoInfo.default_branch}?recursive=1`
             );
+            if (!treeResponse.ok) throw new Error(`GitHub tree API error (${treeResponse.status})`);
             const treeData = await treeResponse.json();
 
             if (!treeData.tree) throw new Error('Failed to load repository tree');
@@ -105,7 +205,63 @@
                 }
             }
 
-            return root;
+            prune(root);
+            return {
+                tree: root,
+                meta: `${repoInfo.full_name} (${repoInfo.default_branch})`
+            };
+        }
+
+        async function fetchLocalManifest() {
+            const response = await fetch(`./cache/files.json?t=${Date.now()}`, { cache: 'no-store' });
+            if (!response.ok) {
+                throw new Error(`Unable to load ./cache/files.json (${response.status})`);
+            }
+            const data = await response.json();
+            if (!data || data.type !== 'tree' || !data.children) {
+                throw new Error('Invalid local files manifest');
+            }
+            prune(data);
+            return data;
+        }
+
+        async function readDirectoryHandle(dirHandle) {
+            const ignorePatterns = await fetchIgnorePatterns();
+            state.pickedFileHandles.clear();
+
+            async function walk(handle, relPath = '') {
+                const node = { name: handle.name || 'docs', type: 'tree', children: {} };
+                for await (const [name, entry] of handle.entries()) {
+                    const childRel = relPath ? `${relPath}/${name}` : name;
+                    if (name === 'cache' || name === '.git' || name === 'node_modules') continue;
+                    if (isIgnored(name, childRel, ignorePatterns)) continue;
+
+                    if (entry.kind === 'directory') {
+                        const child = await walk(entry, childRel);
+                        if (Object.keys(child.children).length > 0) {
+                            node.children[name] = child;
+                        }
+                    } else if (name.endsWith('.html') || name.endsWith('.htm')) {
+                        const file = await entry.getFile();
+                        state.pickedFileHandles.set(childRel, entry);
+                        node.children[name] = {
+                            name,
+                            type: 'blob',
+                            path: childRel,
+                            mtime: new Date(file.lastModified).toISOString(),
+                            mtimeMs: file.lastModified,
+                            fromPicker: true
+                        };
+                    }
+                }
+                return node;
+            }
+
+            const tree = await walk(dirHandle);
+            tree.generatedAt = new Date().toISOString();
+            tree.source = `Folder: ${dirHandle.name}`;
+            prune(tree);
+            return tree;
         }
 
         function prune(node) {
@@ -114,18 +270,36 @@
                 const child = node.children[key];
                 if (child.type === 'blob') {
                     hasHtml = true;
+                } else if (prune(child)) {
+                    hasHtml = true;
                 } else {
-                    if (prune(child)) {
-                        hasHtml = true;
-                    } else {
-                        delete node.children[key];
-                    }
+                    delete node.children[key];
                 }
             }
             return hasHtml;
         }
 
-        function render(node, level = 0) {
+        function collectBlobs(node, list = []) {
+            for (const child of Object.values(node.children)) {
+                if (child.type === 'blob') {
+                    list.push(child);
+                } else {
+                    collectBlobs(child, list);
+                }
+            }
+            return list;
+        }
+
+        function renderBlobLink(child, label) {
+            const safeLabel = escapeHtml(label || child.name);
+            const safePath = escapeHtml(child.path);
+            if (child.fromPicker) {
+                return `<a href="#local" class="picked-file-link" data-path="${safePath}">${safeLabel}</a>`;
+            }
+            return `<a href="./${safePath}" target="_blank">${safeLabel}</a>`;
+        }
+
+        function renderTree(node, level = 0, showMtime = false) {
             const sorted = Object.values(node.children).sort((a, b) => {
                 if (a.type !== b.type) return a.type === 'tree' ? -1 : 1;
                 return a.name.localeCompare(b.name);
@@ -134,35 +308,140 @@
             return sorted.map(child => {
                 const indent = level * 20;
                 if (child.type === 'blob') {
-                    return `<div style="padding-left:${indent}px" class="tree-item">📄 <a href="./${child.path}" target="_blank">${child.name}</a></div>`;
+                    const mtime = child.mtimeMs || child.mtime;
+                    const mtimeHtml = showMtime && mtime
+                        ? `<span class="mtime-label">${escapeHtml(formatTime(mtime))}</span>`
+                        : '';
+                    return `<div style="padding-left:${indent}px" class="tree-item">📄 ${renderBlobLink(child)}${mtimeHtml}</div>`;
                 }
                 return `
                     <details open style="padding-left:${indent}px" class="tree-item">
-                        <summary class="user-select-none">📁 ${child.name}</summary>
-                        ${render(child, level + 1)}
+                        <summary class="user-select-none">📁 ${escapeHtml(child.name)}</summary>
+                        ${renderTree(child, level + 1, showMtime)}
                     </details>`;
             }).join('');
         }
 
-        try {
-            let root = await fetchLocalFiles();
-            if (!root) {
-                root = await fetchGitHubTree();
-            }
-            prune(root);
+        function renderLatestUpdates(root) {
+            const blobs = collectBlobs(root)
+                .filter(b => b.path !== 'index.htm' && (b.mtimeMs || b.mtime))
+                .sort((a, b) => {
+                    const ta = a.mtimeMs || new Date(a.mtime).getTime() || 0;
+                    const tb = b.mtimeMs || new Date(b.mtime).getTime() || 0;
+                    return tb - ta;
+                })
+                .slice(0, LATEST_LIMIT);
 
-            const content = Object.keys(root.children).length
-                ? render(root)
-                : '<p class="text-muted">No .html files found.</p>';
-            document.body.innerHTML = `<div class="container pt-3">${content}</div>`;
+            if (!blobs.length) return '';
 
-        } catch (error) {
-            document.body.innerHTML = `
-                <div class="container pt-3">
-                    <div class="alert alert-danger">Error loading docs: ${error.message}</div>
-                </div>`;
+            const itemsHtml = blobs.map(b => {
+                const mtime = b.mtimeMs || b.mtime;
+                const rel = formatRelativeTime(mtime);
+                const full = formatTime(mtime);
+                return `
+                    <div class="latest-item">
+                        <span>📄 ${renderBlobLink(b, b.path)}</span>
+                        <span class="mtime-label" title="${escapeHtml(full)}">${escapeHtml(full)}${rel ? ` (${escapeHtml(rel)})` : ''}</span>
+                    </div>`;
+            }).join('');
+
+            return `
+                <details open class="latest-list">
+                    <summary class="fw-bold user-select-none mb-2">🕒 Latest Updated Local Files (${blobs.length})</summary>
+                    ${itemsHtml}
+                </details>`;
         }
-    })()
+
+        function updateTabsUI() {
+            tabGithub.classList.toggle('active', state.mode === 'github');
+            tabLocal.classList.toggle('active', state.mode === 'local');
+            const canPick = state.mode === 'local' && typeof window.showDirectoryPicker === 'function';
+            btnPickDir.classList.toggle('d-none', !canPick);
+        }
+
+        async function loadMode(mode, { forceRefresh = false } = {}) {
+            state.mode = mode;
+            localStorage.setItem(STORAGE_KEY, mode);
+            if (window.location.hash.replace('#', '').toLowerCase() !== mode) {
+                history.replaceState(null, '', `#${mode}`);
+            }
+            updateTabsUI();
+
+            const reqId = ++state.requestId;
+            statusInfo.textContent = 'Loading...';
+            contentEl.innerHTML = '<div class="text-muted">Loading...</div>';
+
+            try {
+                if (mode === 'github') {
+                    if (!state.githubTree || forceRefresh) {
+                        const result = await fetchGitHubTree();
+                        state.githubTree = result.tree;
+                        state.githubMeta = result.meta;
+                    }
+                    if (reqId !== state.requestId) return;
+                    statusInfo.textContent = state.githubMeta || 'GitHub';
+                    contentEl.innerHTML = Object.keys(state.githubTree.children).length
+                        ? renderTree(state.githubTree)
+                        : '<p class="text-muted">No .html files found.</p>';
+                } else {
+                    if (!state.localTree || forceRefresh) {
+                        if (state.pickedDirHandle) {
+                            state.localTree = await readDirectoryHandle(state.pickedDirHandle);
+                        } else {
+                            state.localTree = await fetchLocalManifest();
+                        }
+                    }
+                    if (reqId !== state.requestId) return;
+                    const genText = state.localTree.generatedAt
+                        ? `Updated ${formatTime(state.localTree.generatedAt)}`
+                        : 'Local';
+                    statusInfo.textContent = state.localTree.source
+                        ? `${state.localTree.source} · ${genText}`
+                        : genText;
+
+                    const hasFiles = Object.keys(state.localTree.children).length > 0;
+                    contentEl.innerHTML = hasFiles
+                        ? `${renderLatestUpdates(state.localTree)}${renderTree(state.localTree, 0, true)}`
+                        : '<p class="text-muted">No .html/.htm files found.</p>';
+                }
+            } catch (error) {
+                if (reqId !== state.requestId) return;
+                statusInfo.textContent = 'Error';
+                contentEl.innerHTML = `<div class="alert alert-danger">Error loading ${escapeHtml(mode)} docs: ${escapeHtml(error.message)}</div>`;
+            }
+        }
+
+        tabGithub.addEventListener('click', () => loadMode('github'));
+        tabLocal.addEventListener('click', () => loadMode('local'));
+        btnRefresh.addEventListener('click', () => loadMode(state.mode, { forceRefresh: true }));
+
+        btnPickDir.addEventListener('click', async () => {
+            try {
+                const handle = await window.showDirectoryPicker();
+                state.pickedDirHandle = handle;
+                await loadMode('local', { forceRefresh: true });
+            } catch (err) {
+                if (err && err.name !== 'AbortError') {
+                    contentEl.innerHTML = `<div class="alert alert-danger">Failed to open folder: ${escapeHtml(err.message)}</div>`;
+                }
+            }
+        });
+
+        contentEl.addEventListener('click', async (event) => {
+            const link = event.target.closest('a.picked-file-link');
+            if (!link) return;
+            event.preventDefault();
+            const relPath = link.getAttribute('data-path');
+            const handle = state.pickedFileHandles.get(relPath);
+            if (!handle) return;
+            const file = await handle.getFile();
+            const url = URL.createObjectURL(file);
+            window.open(url, '_blank');
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+        });
+
+        loadMode(state.mode);
+    })();
 </script>
 </body>
 </html>

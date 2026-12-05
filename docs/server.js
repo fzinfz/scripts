@@ -2,29 +2,56 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-require('./cache/generate-files-json.js');
+const { generateFilesJson } = require('./cache/generate-files-json.js');
+
+generateFilesJson({ write: true });
 
 const port = 8003;
 const host = '0.0.0.0';
 const root = __dirname;
 
 const mime = {
-  '.html': 'text/html',
-  '.htm': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.json': 'application/json',
+  '.html': 'text/html; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
   '.ico': 'image/x-icon',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.gif': 'image/gif',
   '.svg': 'image/svg+xml',
-  '.txt': 'text/plain',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 const server = http.createServer((req, res) => {
-  let filePath = path.join(root, req.url === '/' ? 'index.htm' : req.url);
+  let reqPath;
+  try {
+    reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  } catch (e) {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    res.end('Bad Request');
+    return;
+  }
+
+  if (reqPath === '/cache/files.json' || reqPath === '/api/files') {
+    const tree = generateFilesJson({ write: true });
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(JSON.stringify(tree, null, 2) + '\n');
+    return;
+  }
+
+  const relative = reqPath === '/' ? 'index.htm' : reqPath.replace(/^\/+/, '');
+  let filePath = path.resolve(root, relative);
+  if (filePath !== root && !filePath.startsWith(root + path.sep)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    res.end('Forbidden');
+    return;
+  }
 
   fs.stat(filePath, (err, stats) => {
     if (!err && stats.isDirectory()) {
