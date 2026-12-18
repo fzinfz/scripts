@@ -15,6 +15,7 @@
 #include "freertos/task.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 
 static const char *TAG = "blink";
 
@@ -22,6 +23,8 @@ static const char *TAG = "blink";
 #define BLINK_GPIO          8
 /* Set to 1 if your LED lights when GPIO is low */
 #define BLINK_LED_ACTIVE_LOW 1
+/* Uptime log interval */
+#define UPTIME_LOG_MS       5000
 
 static void led_set(int on)
 {
@@ -30,6 +33,14 @@ static void led_set(int on)
     level = !level;
 #endif
     gpio_set_level(BLINK_GPIO, level);
+}
+
+static void print_uptime(void)
+{
+    int64_t us = esp_timer_get_time();
+    uint32_t total_s = (uint32_t)(us / 1000000ULL);
+    ESP_LOGI(TAG, "Uptime: %02u:%02u:%02u",
+             total_s / 3600, (total_s / 60) % 60, total_s % 60);
 }
 
 void app_main(void)
@@ -43,13 +54,22 @@ void app_main(void)
     };
     ESP_ERROR_CHECK(gpio_config(&io_conf));
 
-    ESP_LOGI(TAG, "Blinking LED on GPIO%d (active-%s), 500ms interval",
-             BLINK_GPIO, BLINK_LED_ACTIVE_LOW ? "low" : "high");
+    ESP_LOGI(TAG, "Blinking LED on GPIO%d (active-%s), 500ms interval; uptime every %ds",
+             BLINK_GPIO, BLINK_LED_ACTIVE_LOW ? "low" : "high",
+             UPTIME_LOG_MS / 1000);
 
     int state = 0;
+    int64_t next_uptime = UPTIME_LOG_MS * 1000LL;
     while (1) {
         state = !state;
         led_set(state);
+
+        int64_t now = esp_timer_get_time();
+        if (now >= next_uptime) {
+            print_uptime();
+            next_uptime = now + UPTIME_LOG_MS * 1000LL;
+        }
+
         vTaskDelay(pdMS_TO_TICKS(500));
     }
 }
